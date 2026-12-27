@@ -1,0 +1,7 @@
+__pycache__/
+build/
+work/
+videos/
+samples/
+youtube_sign_in.json
+client_secret*.json

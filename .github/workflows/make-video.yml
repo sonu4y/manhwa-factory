@@ -1,0 +1,139 @@
+name: Make a video
+
+on:
+  schedule:
+    - cron: "30 6 * * 0"          # UTC. 6:30 UTC on Sunday = 12:00 noon IST. The video goes up about 3 hours later.
+  workflow_dispatch:
+    inputs:
+      idea:
+        description: "story idea (leave empty and the bot picks one)"
+        default: ""
+      privacy:
+        description: "who can see the video"
+        type: choice
+        options: [private, unlisted, public]
+        default: private
+
+permissions:
+  contents: write                 # to save history.json and the story
+
+concurrency:
+  group: make-video
+  cancel-in-progress: false
+
+jobs:
+  story:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    outputs:
+      ready: ${{ steps.keys.outputs.ready }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check that the keys are there
+        id: keys
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          YT_TOKEN_JSON: ${{ secrets.YT_TOKEN_JSON }}
+        run: |
+          ready=true
+          for k in GEMINI_API_KEY YT_TOKEN_JSON; do
+            if [ -z "${!k}" ]; then echo "::warning::The secret $k is missing, so no video was made."; ready=false; fi
+          done
+          echo "ready=$ready" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-python@v7
+        if: steps.keys.outputs.ready == 'true'
+        with:
+          python-version: "3.13"
+      - name: Test the YouTube sign-in
+        if: steps.keys.outputs.ready == 'true'
+        env:
+          YT_TOKEN_JSON: ${{ secrets.YT_TOKEN_JSON }}
+        run: python -c "import os; from bot import youtube; youtube.access_token(os.environ['YT_TOKEN_JSON'])"
+      - name: Write the story
+        if: steps.keys.outputs.ready == 'true'
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          IDEA: ${{ inputs.idea }}
+        run: python auto.py story --idea "$IDEA"
+      - uses: actions/upload-artifact@v7
+        if: steps.keys.outputs.ready == 'true'
+        with:
+          name: story
+          path: build/
+          retention-days: 7
+
+  draw:
+    needs: story
+    if: needs.story.outputs.ready == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      matrix:
+        part: [1, 2, 3, 4, 5, 6, 7, 8]
+    env:
+      HF_HOME: ${{ github.workspace }}/hf
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - uses: actions/cache@v6
+        with:
+          path: hf
+          key: art-model-${{ hashFiles('config.json') }}
+          restore-keys: art-model-
+      - run: pip install -r requirements.txt --extra-index-url https://download.pytorch.org/whl/cpu
+      - uses: actions/download-artifact@v8
+        with:
+          name: story
+          path: build
+      - name: Draw this share of the pictures
+        run: python -u auto.py draw --part ${{ matrix.part }} --of 8
+      - uses: actions/upload-artifact@v7
+        with:
+          name: pictures-${{ matrix.part }}
+          path: build/pictures/*.jpg
+          retention-days: 7
+
+  video:
+    needs: draw
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    env:
+      HF_HOME: ${{ github.workspace }}/hf
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: pip install -r requirements.txt --extra-index-url https://download.pytorch.org/whl/cpu
+      - uses: actions/download-artifact@v8
+        with:
+          name: story
+          path: build
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: pictures-*
+          path: build/pictures
+          merge-multiple: true
+      - name: Narrate, edit and upload
+        env:
+          YT_TOKEN_JSON: ${{ secrets.YT_TOKEN_JSON }}
+          PRIVACY: ${{ inputs.privacy }}
+        run: python -u auto.py video --privacy "$PRIVACY"
+      - name: Keep the video if something went wrong
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: video
+          path: build/video.mp4
+          retention-days: 3
+          if-no-files-found: ignore
+      - name: Remember what was posted
+        run: |
+          git config user.name "manhwa-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add history.json stories
+          git commit -m "Posted a video: $(date +%F)"
+          git pull --rebase -q && git push

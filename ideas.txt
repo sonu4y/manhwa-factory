@@ -1,0 +1,2 @@
+# One story idea per line. The bot takes the first one it has not used yet.
+# When none are left, it thinks of its own.

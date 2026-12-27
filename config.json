@@ -1,0 +1,48 @@
+{
+  "narrator_voice": "am_michael",
+  "speed": 1.0,
+  "gap": 0.16,
+  "fps": 30,
+  "crf": 23,
+  "music_volume": 0.28,
+  "seed": 1,
+  "min_minutes": 40,
+  "max_minutes": 60,
+  "redraw": {
+    "4": 1,
+    "110": 1,
+    "119": 1,
+    "155": 1,
+    "157": 1,
+    "158": 1
+  },
+  "art_model": "Meina/MeinaMix_V11",
+  "art_speed_lora": "latent-consistency/lcm-lora-sdv1-5",
+  "art_speed_file": "pytorch_lora_weights.safetensors",
+  "art_size": [
+    768,
+    448
+  ],
+  "art_steps": 6,
+  "art_guidance": 2.0,
+  "art_final_size": [
+    1152,
+    672
+  ],
+  "art_final_steps": 3,
+  "art_final_strength": 0.55,
+  "art_style": "manhua, webtoon, masterpiece, best quality, detailed eyes, vibrant colors, warm lighting, soft shading, bloom, detailed background",
+  "art_negative": "nsfw, nude, cleavage, bare shoulders, revealing clothes, worst quality, low quality, blurry, monochrome, greyscale, dull colors, animal ears, expressionless, bad anatomy, bad hands, extra fingers, extra limbs, text, watermark, signature, border, picture frame, letterbox",
+  "chapter_gap": 0.8,
+  "cut_seconds": 2.1,
+  "theme_color": "#b026ff",
+  "logo_ring_color": "#e60012",
+  "watermark_text": "VANSH RECAPS",
+  "watermark_opacity": 0.3,
+  "subscribe_badge": true,
+  "art_guided_steps": 4,
+  "color_warmth": 0.06,
+  "color_richness": 1.18,
+  "art_scenery_style": "manhua, webtoon background art, masterpiece, best quality, highly detailed, sharp focus, vibrant colors, warm lighting",
+  "privacy": "public"
+}
