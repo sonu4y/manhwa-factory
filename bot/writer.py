@@ -14,18 +14,23 @@ MODELS = "gemini-3.8-flash,gemini-3.6-flash,gemini-3.5-flash-lite"
 RULES = """You write ORIGINAL manhwa stories told like a Chinese short drama: betrayal, a comeback, hidden identities,
 clever revenge, slow romance, a hook at the end of every chapter except the last. Never reuse names or plots from existing works.
 The male lead tells the whole story in the first person ("I"), past tense, simple spoken English, short sentences, dry humour.
-There is only ONE voice, the narrator: write what others say inside his narration, in quotes. All names are Chinese.
+He narrates everything. What other characters say aloud is spoken by their own voices. All names are Chinese.
 Keep it suitable for a general audience: no sexual content, no gore."""
 
 FORMAT = """Reply with ONLY this chapter, in this exact format:
 ## Chapter N: Title | mood          (mood is calm, tense or sad)
 [cast ids | picture description as short comma-separated tags: pose, expression, clothes, place, light]
 N: narration by the lead
+id: words that this character says aloud, without quotation marks
 Example:
 [mo | running, panicked, wet hair, city street, heavy rain, evening]
 N: I ran six kilometers in the rain that evening, in my only good shoes, because the last bus had left without me.
+[xue | cold stare, sitting behind desk, luxury office]
+N: She looked at my shoes for a long time. Then she said,
+xue: You are eleven minutes late. Explain.
 Draw what the lead and the others are DOING in that line. Show people, not objects, and never write text or signs into a picture.
-Use 12 to 14 [ ] panels, each followed by exactly one N: line of 25 to 45 words. At most 2 cast ids in a panel; leave the part before | empty
+Use 12 to 14 [ ] panels, each followed by 25 to 45 words in one to three lines. The lead's own words
+and thoughts stay in N: lines. Let the others speak about 5 to 8 times in a chapter, one to three sentences each. At most 2 cast ids in a panel; leave the part before | empty
 and add "no humans" for scenery. About 420 words of narration in total. No markdown, no other text."""
 
 
@@ -77,8 +82,14 @@ def blurb(story):
     return {"description": first.translate(clean), "tags": tags[:12]}
 
 
+VOICES = {"-", "af_heart", "af_bella", "bf_emma", "af_nicole", "bf_isabella", "am_fenrir", "am_puck", "bm_fable", "bm_george"}
+
+
 def _head_ok(text, dummy):
     story = story_mod.parse(text + dummy)
+    strange = {c.voice for c in story.characters.values() if c.voice.split(":")[0] not in VOICES}
+    if strange:
+        raise ValueError(f"unknown voices: {', '.join(strange)}")
     if not 4 <= len(story.characters) <= 9:
         raise ValueError("expected 5 to 9 characters")
     if len(story.title) > 95 or re.search("[<>]", story.title):
@@ -97,8 +108,9 @@ def _chapter_ok(text, head):
         raise ValueError(f"it has {story.words} words of narration, expected about 420")
     if any(len(p.cast) > 2 for p in story.panels):
         raise ValueError("a panel can have at most 2 cast ids")
-    if any(l.speaker != story_mod.NARRATOR for p in story.panels for l in p.lines):
-        raise ValueError("every spoken line must start with N:")
+    lead = next(iter(story.characters))
+    if any(l.speaker == lead for p in story.panels for l in p.lines):
+        raise ValueError(f"the lead {lead} is the narrator, so his words belong in N: lines")
 
 
 def _checked(prompt, check, tries=4):
@@ -119,11 +131,13 @@ def write(idea, cfg, folder):
 Idea: {idea}
 Reply with ONLY the title and 5 to 9 characters, the lead first, in this exact format:
 # Title
-@id | Name | - | 1girl or 1boy, age tag, hair, eyes, one lasting accessory | usual modest outfit, long sleeves
+@id | Name | voice | 1girl or 1boy, age tag, hair, eyes, one lasting accessory | usual modest outfit, long sleeves
 @say | Name | how an English speaker would spell its sound
-ids are short lowercase words. Write - for the voice. Add one @say line for each single word of a Chinese name that an English
+ids are short lowercase words. The lead's voice is -. Give everybody else a different voice.
+Women: af_heart (warm, best for the heroine), af_bella, bf_emma, af_nicole, bf_isabella:0.86 (old). Men: am_fenrir, am_puck, bm_fable, bm_george (older). Add one @say line for each single word of a Chinese name that an English
 voice would get wrong, for example: @say | Qiao | Chyow. The title is a hook of at most 90 characters, told by the lead as "I".
-Looks are comma-separated picture tags; an old woman starts with: old woman, elderly, grandmother.""",
+Looks are comma-separated picture tags; the lead is: 1boy, young man, ..., slim, handsome,
+fair skin. A grown woman starts with: 1girl, adult woman. An old one with: 1girl, old woman, elderly, wrinkled skin.""",
                     lambda t: _head_ok(t, dummy))
     count = round((cfg["min_minutes"] + 6) * 184 / 420)     # narration runs at about 182 words a minute
     plan = ask(f"{RULES}\n{head}\nIdea: {idea}\nOutline exactly {count} chapters, two sentences each, numbered. "

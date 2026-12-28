@@ -10,7 +10,7 @@ import sys
 import urllib.request
 from pathlib import Path
 
-from bot import art, render, story as story_mod
+from bot import animate, art, render, story as story_mod
 
 ROOT = Path(__file__).resolve().parent
 VOICE_FILES = "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/"
@@ -45,6 +45,7 @@ def main():
     ap.add_argument("story", nargs="?")
     ap.add_argument("--idea")
     ap.add_argument("--draft", action="store_true")
+    ap.add_argument("--still", action="store_true", help="skip the animating (it takes about 2 minutes a shot without a graphics card)")
     ap.add_argument("--start", type=float, default=0, help="second to start from (for previews)")
     ap.add_argument("--seconds", type=float, help="length of a preview")
     ap.add_argument("--work", type=Path, default=ROOT / "work", help="cache folder for voices and drawings")
@@ -65,9 +66,13 @@ def main():
     pics = a.work / "art" / src.stem
     pics.mkdir(parents=True, exist_ok=True)
     paths = draft_cards(story, pics) if a.draft else art.draw(story, cfg, pics)
+    clips = None
+    if not (a.draft or a.still):
+        clips = a.work / "clips" / src.stem
+        animate.animate(story, paths, clips, a.work / "animate")
     out = a.out or ROOT / "videos" / f"{src.stem}{'_draft' if a.draft else ''}.mp4"
     out.parent.mkdir(parents=True, exist_ok=True)
-    total, _ = render.render(story, paths, cfg, cache, models, out, a.start, a.seconds)
+    total, _ = render.render(story, paths, cfg, cache, models, out, a.start, a.seconds, clips=clips)
     if not a.seconds and not cfg["min_minutes"] <= total / 60 <= cfg["max_minutes"]:
         print(f"NOTE: the video is {total / 60:.1f} min, outside the {cfg['min_minutes']}-{cfg['max_minutes']} min target")
     print("done:", out)

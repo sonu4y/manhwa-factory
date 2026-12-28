@@ -30,8 +30,10 @@ def _trim(a, floor=0.008, keep=0.04):
 
 
 def line_audio(line, story, cfg, cache, models):
-    voice = cfg["narrator_voice"] if line.speaker == "N" else story.characters[line.speaker].voice
-    speed = cfg["speed"]
+    voice, speed = cfg["narrator_voice"], cfg["speed"]
+    if line.speaker != "N" and story.characters[line.speaker].voice != "-":
+        voice, _, own = story.characters[line.speaker].voice.partition(":")       # "bf_isabella:0.85" speaks slower
+        speed = float(own or cfg["character_speed"])
     text = line.text
     for word, sound in story.say.items():
         text = re.sub(rf"\b{re.escape(word)}\b", sound, text)

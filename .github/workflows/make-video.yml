@@ -2,7 +2,7 @@ name: Make a video
 
 on:
   schedule:
-    - cron: "30 6 * * 0"          # UTC. 6:30 UTC on Sunday = 12:00 noon IST. The video goes up about 3 hours later.
+    - cron: "30 6 * * 0"          # UTC. 6:30 UTC on Sunday = 12:00 noon IST. The video goes up several hours later.
   workflow_dispatch:
     inputs:
       idea:
@@ -69,7 +69,7 @@ jobs:
     timeout-minutes: 340
     strategy:
       matrix:
-        part: [1, 2, 3, 4, 5, 6, 7, 8]
+        part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
     env:
       HF_HOME: ${{ github.workspace }}/hf
     steps:
@@ -88,7 +88,7 @@ jobs:
           name: story
           path: build
       - name: Draw this share of the pictures
-        run: python -u auto.py draw --part ${{ matrix.part }} --of 8
+        run: python -u auto.py draw --part ${{ matrix.part }} --of 16
       - uses: actions/upload-artifact@v7
         with:
           name: pictures-${{ matrix.part }}

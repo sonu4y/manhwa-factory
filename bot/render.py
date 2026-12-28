@@ -1,8 +1,9 @@
-"""Lays panels, narration, captions, sparkles and music on a timeline and encodes the video.
+"""Lays pictures, voices, captions and music on a timeline and encodes the video.
 
-The look: a new shot every couple of seconds, two or three caption words at a time in a slanted
-comic font with a coloured glow, drifting light particles, and a thin coloured frame.
+The look: a TV anime. Full-screen pictures with a camera that moves through their depth, a new shot every
+couple of seconds, fast whip cuts now and then, two-line white captions and a faint channel name in the middle.
 """
+import math
 import re
 import subprocess
 from pathlib import Path
@@ -12,14 +13,14 @@ import numpy as np
 import soundfile as sf
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
-from . import music
+from . import animate, depth, music
 from .voice import RATE, line_audio
 
 W, H = 1920, 1080
-CAP_Y, CAP_H = 900, 160
+CAP_Y, CAP_H = 896, 148
 ASSETS = Path(__file__).parent.parent / "assets"
-FONT = ASSETS / "Bangers-Regular.ttf"
-UI_FONT = ASSETS / "Inter-Bold.otf"
+FONT = ASSETS / "Montserrat-Bold.ttf"
+MARK_FONT = ASSETS / "Montserrat-BlackItalic.ttf"
 
 
 # ---------------------------------------------------------------- timeline
@@ -41,6 +42,36 @@ def caption_chunks(text, limit=20):
             else:
                 out.append(cur)
     return out
+
+
+def subtitles(parts, times, limit=76):
+    """Joins the small pieces into captions of up to two lines: (start, end, text).
+
+    Short sentences share a caption. A long one is split into even pieces, so no word is left on its own.
+    """
+    sentences, cur = [], []
+    for k, part in enumerate(parts):
+        cur.append(k)
+        if re.search(r"[.!?][\"']?$", part) or k == len(parts) - 1:
+            sentences.append(cur)
+            cur = []
+
+    def text(ks):
+        return " ".join(parts[k] for k in ks)
+
+    groups = []
+    for ks in sentences:
+        n = -(-len(text(ks)) // limit)
+        if n == 1 and groups and len(text(groups[-1])) + 1 + len(text(ks)) <= limit:
+            groups[-1] = groups[-1] + ks
+            continue
+        while n > 1 and len(ks) > 1:
+            goal = len(text(ks)) / n
+            cut = min(range(1, len(ks)), key=lambda c: abs(len(text(ks[:c])) - goal) - 6 * parts[ks[c - 1]].endswith(","))
+            groups.append(ks[:cut])
+            ks, n = ks[cut:], n - 1
+        groups.append(ks)
+    return [(times[g[0]], times[g[-1] + 1], text(g)) for g in groups]
 
 
 def _weight(chunk):
@@ -73,16 +104,17 @@ def build_timeline(story, cfg, cache, models, log=print):
         marks.append((t, ch.title))
         for pi, p in enumerate(ch.panels):
             p_start, starts = t, []
-            for line in p.lines:
+            for li, line in enumerate(p.lines):
                 a = line_audio(line, story, cfg, cache, models)
                 parts = caption_chunks(line.text)
                 w = np.cumsum([0] + [_weight(x) for x in parts])
                 voiced = _voiced_map(a)
                 at = np.interp(w / w[-1] * voiced[-1], voiced, np.arange(len(voiced)) / 100)
-                for k, part in enumerate(parts):
-                    caps.append((t + at[k], t + at[k + 1], part))
-                    starts.append(t + at[k])
+                starts += [t + x for x in at[:-1]]
+                caps += [(t + a0, t + a1, text) for a0, a1, text in subtitles(parts, at)]
                 gap = cfg["chapter_gap"] if pi == len(ch.panels) - 1 else cfg["gap"]
+                if li + 1 < len(p.lines) and p.lines[li + 1].speaker != line.speaker:
+                    gap = cfg["speaker_gap"]                   # a short breath before somebody else speaks
                 pad = np.zeros(int(gap * RATE), np.float32)
                 chunks += [a, pad]
                 t += (len(a) + len(pad)) / RATE
@@ -95,7 +127,8 @@ def build_timeline(story, cfg, cache, models, log=print):
                 if s - cuts[-1] >= cut_len and t - s >= cut_len * 0.6:
                     cuts.append(s)
             for j, s in enumerate(cuts):
-                shots.append(dict(start=s, panel=idx, move=j, people=len(p.cast)))
+                shots.append(dict(start=s, panel=idx, move=j, people=len(p.cast), whip=j == 0 and idx % 5 == 3,
+                                  rain=bool(re.search(r"\brain\b|storm", p.desc)) and "elevator" not in p.desc))
             idx += 1
         beds.append((ch_start, t - ch_start, ch.mood))
     for a, b in zip(shots, shots[1:]):
@@ -121,20 +154,30 @@ def find_faces(img, people=2):
     if _cascade is None:
         _cascade = cv2.CascadeClassifier(str(ASSETS / "lbpcascade_animeface.xml"))
     h, w = img.shape[:2]
-    small = cv2.resize(cv2.cvtColor(img, cv2.COLOR_RGB2GRAY), (960, 960 * h // w))
-    found = _cascade.detectMultiScale(cv2.equalizeHist(small), 1.08, 5, minSize=(50, 50))
-    sh = small.shape[0]
-    faces = [(float(x + s / 2) / 960, float(y + s / 2) / sh, float(s) / sh) for x, y, s, _ in found]
+    gray, groups = cv2.cvtColor(img, cv2.COLOR_RGB2GRAY), []
+    for sw in (240, 360, 520):                                 # look several ways, also tilted, and trust what agrees
+        sh = sw * h // w
+        small = cv2.equalizeHist(cv2.resize(gray, (sw, sh), interpolation=cv2.INTER_AREA))
+        for angle in (-20, 0, 20):
+            turn = cv2.getRotationMatrix2D((sw / 2, sh / 2), angle, 1)
+            back = cv2.invertAffineTransform(turn)
+            turned = cv2.warpAffine(small, turn, (sw, sh), borderMode=cv2.BORDER_REPLICATE)
+            for x, y, s, _ in _cascade.detectMultiScale(turned, 1.05, 2, minSize=(sh // 5, sh // 5)):
+                cx, cy = back @ (x + s / 2, y + s / 2, 1)
+                hit = (cx / sw, cy / sh, s / sh)
+                for g in groups:
+                    m = np.median(g, 0)
+                    if abs(m[0] - hit[0]) < 0.09 and abs(m[1] - hit[1]) < 0.16 and 0.6 < hit[2] / m[2] < 1.6:
+                        g.append(hit)
+                        break
+                else:
+                    groups.append([hit])
     keep = []
-    for f in sorted(faces, key=lambda f: -f[2]):               # biggest first; drop stray hits and overlaps
-        if len(keep) < people and f[1] < 0.72 and f[2] > 0.45 * faces_max(faces) \
-                and all(abs(f[0] - k[0]) > 0.12 for k in keep):
+    for g in sorted(groups, key=len, reverse=True):
+        f = tuple(float(v) for v in np.median(g, 0))
+        if len(g) >= 3 and len(keep) < people and f[1] < 0.72 and all(abs(f[0] - k[0]) > 0.15 for k in keep):
             keep.append(f)
     return sorted(keep)
-
-
-def faces_max(faces):
-    return max(f[2] for f in faces)
 
 
 def framing(shot, faces):
@@ -149,78 +192,111 @@ def framing(shot, faces):
         x, y, s = faces[(j - 1) % len(faces)]
         close = [1.75, 1.35, 2.0, 1.5][(j - 1) % 4]
         z = float(np.clip(min(close, 0.62 / s), 1.15, 2.1))
-        y = y + 0.10 / z
         d = 0.03 * flip / z
+        if s > 0.42 and j % 2:                                 # the face already fills the picture: go in to the eyes
+            return (x - d, y - .02, 1.95), (x + d, y - .02, 2.05)
+        y = y + 0.10 / z
         return ((x - d, y, z), (x + d, y, z * 1.05)) if j % 2 else ((x, y + .03, z * 1.06), (x, y - .01, z))
-    if shot["people"]:                                         # face not found: stay wide and high
+    if shot["people"] and j % 2:                               # face not found: stay near the middle and high
+        return (.5 - .03 * flip, .36, 1.48), (.5 + .03 * flip, .36, 1.54)
+    if shot["people"]:
         return (.5 - .04 * flip, .36, 1.22), (.5 + .04 * flip, .34, 1.27)
     spots = [(.36, .42), (.64, .5), (.5, .62), (.5, .38)]
     x, y = spots[(i + j) % 4]
     return (x - .03 * flip, y, 1.45), (x + .03 * flip, y, 1.52)
 
 
-def camera(img, view, u):
+_grid = np.meshgrid(np.arange(W // 4, dtype=np.float32) * 4, np.arange(H // 4, dtype=np.float32) * 4)
+
+
+def camera(img, depth, view, u, t, flip):
+    """One frame. Near things move more than far ones, so a still picture gains depth."""
+    u, t = float(u), float(t)                                  # numpy numbers would turn the maps into 64 bit
     e = u * 0.65 + (1 - (1 - min(u, 1)) ** 2) * 0.35           # starts quick, then keeps drifting
     cx, cy, z = (a + (b - a) * e for a, b in zip(*view))
     h, w = img.shape[:2]
     s = max(W / w, H / h) * z
     vw, vh = W / s, H / s
-    x = np.clip(cx * w - vw / 2, 0, w - vw)
-    y = np.clip(cy * h - vh / 2, 0, h - vh)
-    m = np.float32([[s, 0, -x * s], [0, s, -y * s]])
-    return cv2.warpAffine(img, m, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+    x = min(max(cx * w - vw / 2, 0), w - vw)
+    y = min(max(cy * h - vh / 2, 0), h - vh)
+    gx, gy = _grid[0] / s + x, _grid[1] / s + y
+    near = cv2.remap(depth, gx * depth.shape[1] / w, gy * depth.shape[0] / h, cv2.INTER_LINEAR,
+                     borderMode=cv2.BORDER_REPLICATE)
+    sway, push = 16 * flip * (e - 0.5) * 2 / s, 0.030 * (e - 0.5)
+    breath = 2.4 * math.sin(t * 1.7) / s                        # a slow rise and fall of whoever is in front
+    gx = gx - near * sway - (gx - x - vw / 2) * near * push
+    gy = gy - near * breath - (gy - y - vh / 2) * near * push
+    mx, my = cv2.resize(gx, (W, H), interpolation=cv2.INTER_LINEAR), cv2.resize(gy, (W, H), interpolation=cv2.INTER_LINEAR)
+    return cv2.remap(img, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
+
+
+def clip_for(shot, clips, i_path):
+    """The moving version of a shot: whole picture and close-up take turns. None when it isn't animated."""
+    if not clips:
+        return None
+    stem = Path(i_path).stem
+    want = Path(clips) / f"{stem}_{'b' if shot['move'] % 2 and shot['people'] else 'a'}.mp4"
+    return want if want.exists() else None
+
+
+def clip_frame(frames, shot, into, faces):
+    """The clip at `into` seconds, filling the screen. A clip seen before comes back closer, using its later part."""
+    length, own = max(0.1, shot["end"] - shot["start"]), len(frames) / 16
+    again = shot["move"] >= (2 if shot["people"] else 1)
+    if length >= own:                                          # long shot: slow the clip down to fill it
+        k = into / length * len(frames)
+    else:
+        k = (into + (own - length if again else 0)) * 16
+    img = frames[int(np.clip(k, 0, len(frames) - 1))]
+    h, w = img.shape[:2]
+    zoom, x, y = 1.0, .5, .5
+    if again:
+        zoom = 1.28 if shot["move"] % 2 == 0 else 1.15
+        x, y = faces[(shot["move"] // 2) % len(faces)][:2] if faces and shot["move"] % 2 == 0 else (.5, .45)
+    zoom *= 1 + 0.03 * into / length
+    s = max(W / w, H / h) * zoom
+    cx = float(np.clip(x * w * s, W / 2, w * s - W / 2)) - W / 2
+    cy = float(np.clip(y * h * s, H / 2, h * s - H / 2)) - H / 2
+    return cv2.warpAffine(img, np.float32([[s, 0, -cx], [0, s, -cy]]), (W, H), flags=cv2.INTER_CUBIC,
+                          borderMode=cv2.BORDER_REPLICATE)
+
+
+def whip(img, amount):
+    """Sideways motion blur for a fast cut."""
+    k = max(1, int(260 * amount)) // 8 | 1
+    small = cv2.blur(cv2.resize(img, (W // 8, H // 8), interpolation=cv2.INTER_AREA), (k, 1))
+    return cv2.addWeighted(cv2.resize(small, (W, H)), min(1, amount * 2.5), img, max(0, 1 - amount * 2.5), 0)
+
+
+class Rain:
+    """Falling streaks for pictures that are set in the rain."""
+
+    def __init__(self, seed=3, count=170):
+        rng = np.random.default_rng(seed)
+        self.drops = [(rng.uniform(0, W * 1.1), rng.uniform(0, H * 1.3), rng.uniform(1500, 2600), rng.uniform(26, 70),
+                       int(rng.integers(1, 3))) for _ in range(count)]
+
+    def draw(self, frame, t):
+        light = np.zeros((H, W), np.uint8)
+        for x, y, v, n, thick in self.drops:
+            y = (y + v * t) % (H * 1.3) - H * 0.15
+            x = x - y * 0.12
+            cv2.line(light, (int(x), int(y)), (int(x - n * 0.12), int(y + n)), 78, thick, cv2.LINE_AA)
+        cv2.add(frame, cv2.merge([light] * 3), dst=frame)
 
 
 def grade(img, cfg):
-    """Soft bloom, slightly richer colour: the glossy look."""
-    h, w = img.shape[:2]
-    small = cv2.resize(img, (w // 8, h // 8), interpolation=cv2.INTER_AREA)
-    glow = cv2.GaussianBlur(np.where(small > 150, small, small // 3).astype(np.uint8), (0, 0), 7)
-    glow = cv2.resize(glow, (w, h), interpolation=cv2.INTER_LINEAR)
-    out = 255 - cv2.multiply(255 - img, 255 - cv2.convertScaleAbs(glow, alpha=0.30), scale=1 / 255)
+    """Slightly deeper contrast and colour, and crisp outlines."""
+    levels = np.clip((np.arange(256) - 6) * 255 / 243, 0, 255) / 255
+    levels = ((levels * 0.88 + (3 * levels ** 2 - 2 * levels ** 3) * 0.12) * 255).astype(np.uint8)
+    out = cv2.LUT(img, levels)
+    out = cv2.addWeighted(out, 1.45, cv2.GaussianBlur(out, (0, 0), 2.2), -0.45, 0)
     hsv = cv2.cvtColor(out, cv2.COLOR_RGB2HSV)
     hsv[..., 1] = cv2.convertScaleAbs(hsv[..., 1], alpha=cfg["color_richness"])
-    out = cv2.cvtColor(hsv, cv2.COLOR_HSV2RGB)
-    warm = cfg["color_warmth"]
-    return cv2.multiply(out, (1 + warm, 1 + warm * 0.35, 1 - warm * 0.7, 1.0))
+    return cv2.cvtColor(hsv, cv2.COLOR_HSV2RGB)
 
 
 # ---------------------------------------------------------------- overlays
-
-class Sparkles:
-    """Drifting embers, soft bokeh and little stars, added as light."""
-
-    def __init__(self, seed=5, count=34):
-        rng = np.random.default_rng(seed)
-        self.items = []
-        for i in range(count):
-            kind = ("ember", "star", "bokeh")[0 if i % 7 < 4 else 1 if i % 7 < 6 else 2]
-            r = {"ember": rng.integers(4, 11), "star": rng.integers(7, 15), "bokeh": rng.integers(40, 90)}[kind]
-            col = np.array([(255, 170, 80), (255, 244, 220), (255, 120, 70)][("ember", "star", "bokeh").index(kind)])
-            y, x = np.mgrid[-r * 2:r * 2 + 1, -r * 2:r * 2 + 1] / r
-            d = np.hypot(x, y)
-            if kind == "star":
-                a = np.exp(-d * 3) + np.exp(-np.abs(x) * 14 - np.abs(y) * 1.6) + np.exp(-np.abs(y) * 14 - np.abs(x) * 1.6)
-            elif kind == "ember":
-                a = np.exp(-(d ** 2) * 2.2)
-            else:
-                a = 0.26 * np.clip((1.15 - d) * 3, 0, 1)
-            sprite = np.clip(a, 0, 1)[..., None] * col
-            self.items.append((sprite.astype(np.float32), rng.uniform(0, W), rng.uniform(0, H), rng.uniform(-25, 45),
-                               rng.uniform(-60, -15), rng.uniform(0, 6.28), rng.uniform(1.2, 3.0)))
-
-    def draw(self, frame, t):
-        for sp, x0, y0, vx, vy, ph, sw in self.items:
-            r = sp.shape[0] // 2
-            x = int((x0 + vx * t + 25 * np.sin(t * 0.7 + ph)) % (W + 2 * r)) - r
-            y = int((y0 + vy * t) % (H + 2 * r)) - r
-            x1, y1, x2, y2 = max(0, x - r), max(0, y - r), min(W, x + r + 1), min(H, y + r + 1)
-            if x2 <= x1 or y2 <= y1:
-                continue
-            k = 0.45 + 0.45 * np.sin(t * sw + ph)
-            part = cv2.convertScaleAbs(sp[y1 - y + r:y2 - y + r, x1 - x + r:x2 - x + r], alpha=k)
-            frame[y1:y2, x1:x2] = cv2.add(frame[y1:y2, x1:x2], part)
-
 
 def _layer(im):
     a = np.asarray(im, np.uint16)
@@ -235,41 +311,44 @@ def _put(frame, layer, y=0, x=0):
     frame[y:y + h, x:x + w] = cv2.add(cv2.multiply(part, inv, scale=1 / 255), rgb)
 
 
-def caption(text, color):
-    text = re.sub(r"[\"“”.,]", "", text).upper().strip()
-    font = ImageFont.truetype(str(FONT), 86)
-    mask = Image.new("L", (W, CAP_H), 0)
-    d = ImageDraw.Draw(mask)
-    d.text((W / 2, CAP_H / 2), text, font=font, fill=255, anchor="mm")
-    mask = mask.transform(mask.size, Image.AFFINE, (1, 0.16, -0.16 * CAP_H / 2, 0, 1, 0), Image.BICUBIC)
-    edge = mask.filter(ImageFilter.MaxFilter(9))
-    glow = edge.filter(ImageFilter.GaussianBlur(9)).point(lambda v: min(255, int(v * 1.5)))
-    im = Image.new("RGBA", (W, CAP_H), color + "00")
-    im.putalpha(ImageChops.lighter(glow, edge))
-    im.paste((255, 255, 255, 255), mask=mask)
+def caption(text):
+    """White text with a dark outline, on one or two centred lines."""
+    font = ImageFont.truetype(str(FONT), 46)
+    words, lines = text.split(), [text]
+    if len(text) > 42 and len(words) > 1:                      # split where the two lines come out most even
+        k = min(range(1, len(words)), key=lambda k: abs(font.getlength(" ".join(words[:k])) - font.getlength(" ".join(words[k:]))))
+        lines = [" ".join(words[:k]), " ".join(words[k:])]
+    im = Image.new("RGBA", (W, CAP_H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    for i, line in enumerate(lines):
+        y = CAP_H - 38 - 57 * (len(lines) - 1 - i)
+        d.text((W / 2, y), line, font=font, fill="white", anchor="mm", stroke_width=4, stroke_fill="black")
     return _layer(im)
 
 
 def frame_overlay(cfg):
-    """Thin coloured frame, subscribe badge and (if you add assets/logo.png) a round logo."""
-    color = cfg["theme_color"]
+    """The faint channel name in the middle, and assets/logo.png as a round logo in the corner."""
     layers = []
-    for box in ((0, 0, W, 8), (0, H - 8, W, H), (0, 8, 8, H - 8), (W - 8, 8, W, H - 8)):
-        layers.append((_layer(Image.new("RGBA", (box[2] - box[0], box[3] - box[1]), color)), box[1], box[0]))
-    if cfg.get("subscribe_badge", True):
-        s = 3
-        im = Image.new("RGBA", (250 * s, 62 * s), (0, 0, 0, 0))
+    name = cfg.get("watermark_text", "").split()
+    if name:
+        im = Image.new("RGBA", (700, 200), (0, 0, 0, 0))
         d = ImageDraw.Draw(im)
-        d.rounded_rectangle([0, 0, 250 * s - 1, 62 * s - 1], 14 * s, fill="white")
-        d.rounded_rectangle([7 * s, 7 * s, 243 * s, 55 * s], 10 * s, fill="#ff0000")
-        d.text((125 * s, 31 * s), "SUBSCRIBE", font=ImageFont.truetype(str(UI_FONT), 32 * s), fill="white", anchor="mm")
-        layers.append((_layer(im.resize((250, 62), Image.LANCZOS)), 24, 24))
+        d.text((350, 78), name[0], font=ImageFont.truetype(str(MARK_FONT), 118), fill="white", anchor="mm",
+               stroke_width=2, stroke_fill="black")
+        small = ImageFont.truetype(str(MARK_FONT), 40)
+        rest = " ".join(name[1:])
+        for i, letter in enumerate(rest):
+            d.text((350 + (i - (len(rest) - 1) / 2) * 62, 164), letter, font=small, fill="white", anchor="mm",
+                   stroke_width=1, stroke_fill="black")
+        opacity = cfg.get("watermark_opacity", 0.12)
+        im.putalpha(im.getchannel("A").point(lambda a: int(a * opacity)))
+        layers.append((_layer(im), H // 2 - 100, W // 2 - 350))
     logo = ASSETS / "logo.png"
-    if logo.exists():
+    if logo.exists() and cfg.get("show_logo", True):
         n, edge, s = 258, 9, 3                               # flush in the corner, like the reference
         inner = n - 2 * edge
         badge = Image.new("RGBA", (n * s, n * s), (0, 0, 0, 0))
-        ImageDraw.Draw(badge).ellipse([0, 0, n * s - 1, n * s - 1], fill=cfg.get("logo_ring_color", color))
+        ImageDraw.Draw(badge).ellipse([0, 0, n * s - 1, n * s - 1], fill=cfg.get("logo_ring_color", "#e60012"))
         im = Image.open(logo).convert("RGBA").resize((inner * s, inner * s), Image.LANCZOS)
         hole = Image.new("L", im.size, 0)
         ImageDraw.Draw(hole).ellipse([0, 0, inner * s - 1, inner * s - 1], fill=255)
@@ -279,36 +358,9 @@ def frame_overlay(cfg):
     return layers
 
 
-class Watermark:
-    """Faint channel name that drifts around the picture and turns back at the edges."""
-
-    def __init__(self, cfg):
-        text = cfg.get("watermark_text", "")
-        self.layer = None
-        if not text:
-            return
-        font = ImageFont.truetype(str(UI_FONT), 46)
-        x0, y0, x1, y1 = font.getbbox(text, stroke_width=2)
-        im = Image.new("RGBA", (x1 - x0 + 8, y1 - y0 + 8), (0, 0, 0, 0))
-        ImageDraw.Draw(im).text((4 - x0, 4 - y0), text, font=font, fill="white", stroke_width=2, stroke_fill="black")
-        opacity = cfg.get("watermark_opacity", 0.3)
-        im.putalpha(im.getchannel("A").point(lambda a: int(a * opacity)))
-        self.layer, self.w, self.h = _layer(im), im.width, im.height
-
-    def draw(self, frame, t):
-        if self.layer is None:
-            return
-
-        def bounce(distance, low, high):
-            d = distance % (2 * (high - low))
-            return int(round(low + min(d, 2 * (high - low) - d)))
-
-        _put(frame, self.layer, bounce(420 + 30 * t, 100, H - self.h - 30), bounce(300 + 60 * t, 30, W - self.w - 30))
-
-
 # ---------------------------------------------------------------- video
 
-def render(story, art_paths, cfg, cache, models, out, start=0.0, seconds=None, log=print, timeline=None):
+def render(story, art_paths, cfg, cache, models, out, start=0.0, seconds=None, log=print, timeline=None, clips=None):
     shots, caps, voice, bed, total, marks = timeline or build_timeline(story, cfg, cache, models, log)
     log(f"timeline: {total / 60:.1f} min, {len(shots)} shots, {total / len(shots):.1f}s each")
     out = Path(out)
@@ -327,21 +379,35 @@ def render(story, art_paths, cfg, cache, models, out, start=0.0, seconds=None, l
          "-map", "0:v", "-map", "[a]", "-c:v", "libx264", "-preset", "veryfast", "-crf", str(cfg["crf"]),
          "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k", "-shortest", "-movflags", "+faststart", str(part)],
         stdin=subprocess.PIPE)
-    images = {}
+    images, playing = {}, {}
+    moving = [clip_for(s, clips, art_paths[s["panel"]]) for s in shots]
+    if clips:
+        log(f"{sum(m is not None for m in moving)} of {len(shots)} shots are animated")
 
-    def art(i):
+    def art(i, still):
         if i not in images:
             for old in [k for k in images if k < i - 1]:
                 del images[old]
             raw = np.asarray(Image.open(art_paths[i]).convert("RGB"))
-            images[i] = (grade(raw, cfg), find_faces(raw, len(story.panels[i].cast)))
+            images[i] = [grade(raw, cfg), None, find_faces(raw, len(story.panels[i].cast))]
+        if still and images[i][1] is None:
+            images[i][1] = depth.depth_map(art_paths[i])
         return images[i]
 
-    def picture(s, t):
-        img, faces = art(s["panel"])
-        return camera(img, framing(s, faces), (t - s["start"]) / max(0.1, s["end"] - s["start"]))
+    def picture(n, t):
+        s, path = shots[n], moving[n]
+        img, near, faces = art(s["panel"], path is None)
+        if path is not None:
+            if playing.get("path") != path:
+                playing.update(path=path, frames=[grade(f, cfg) for f in animate.load_clip(path)])
+            return clip_frame(playing["frames"], s, t - s["start"], faces)
+        frame = camera(img, near, framing(s, faces), (t - s["start"]) / max(0.1, s["end"] - s["start"]), t,
+                       1 if (s["panel"] + s["move"]) % 2 else -1)
+        if s["rain"]:
+            rain.draw(frame, t)
+        return frame
 
-    sparkles, watermark, overlay = Sparkles(), Watermark(cfg), frame_overlay(cfg)
+    rain, overlay = Rain(), frame_overlay(cfg)
     si = ci = 0
     cur, cap_img = None, None
     try:
@@ -350,19 +416,19 @@ def render(story, art_paths, cfg, cache, models, out, start=0.0, seconds=None, l
             while si + 1 < len(shots) and shots[si + 1]["start"] <= t:
                 si += 1
             s = shots[si]
-            img = picture(s, t)
+            img = picture(si, t)
             into = t - s["start"]
-            if si and into < 0.2 and s["move"] == 0:           # quick blend into each new picture
-                img = cv2.addWeighted(img, into / 0.2, picture(shots[si - 1], t), 1 - into / 0.2, 0)
-            sparkles.draw(img, t)
-            watermark.draw(img, t)
+            if s["whip"] and into < 0.17:                      # blurs out of the old shot and into the new one
+                img = whip(img, 1 - into / 0.17)
+            elif si + 1 < len(shots) and shots[si + 1]["whip"] and shots[si + 1]["start"] - t < 0.13:
+                img = whip(img, 1 - (shots[si + 1]["start"] - t) / 0.13)
             for layer, y, x in overlay:
                 _put(img, layer, y, x)
             while ci + 1 < len(caps) and caps[ci][1] <= t:
                 ci += 1
             if caps[ci][0] <= t < caps[ci][1]:
                 if cur != ci:
-                    cur, cap_img = ci, caption(caps[ci][2], cfg["theme_color"])
+                    cur, cap_img = ci, caption(caps[ci][2])
                 _put(img, cap_img, CAP_Y)
             if total - t < 1.2:
                 img = cv2.convertScaleAbs(img, alpha=max(0, (total - t) / 1.2))
