@@ -12,11 +12,15 @@ import cv2
 import numpy as np
 from PIL import Image
 
-W, H, FRAMES, STEPS = 832, 480, 41, 4
+from .sharpen import sharpen
+
+W, H, FRAMES, STEPS = 1280, 704, 25, 4                         # smaller sizes look blurry and smear when people move
+FPS = 10                                                       # new drawings a second, like TV anime
 PARTS = "FastVideo/FastWan2.2-TI2V-5B-FullAttn-Diffusers"      # text encoder, picture encoder and settings
 WEIGHTS = "hum-ma/Wan2.2-TI2V-5B-Turbo-GGUF", "Wan2_2-TI2V-5B-Turbo-Q8_0.gguf"
 DECODER = Path(__file__).parent.parent / "assets" / "taew2_2.pth"          # small, fast decoder (MIT, madebyollin/taehv)
 
+HIDDEN = r"(cover|hand over|hiding).*(face|mouth)|(face|mouth).*cover"       # a hidden mouth must not talk
 MOVES = [                                                      # what people do, by the words in the picture's description
     (r"asleep|sleeping|soul", "breathes slowly in sleep, shoulders gently rising and falling, hair slipping a little"),
     (r"running", "runs forward, arms swinging, hair and clothes flying behind"),
@@ -26,17 +30,17 @@ MOVES = [                                                      # what people do,
     (r"cry|tears|teary", "blinks slowly as tears roll down the cheeks, lips trembling, head lowering"),
     (r"shock|stunned|panick|terrified|jaw dropped|horror|wide eyes|surprised|gasp", "gasps, eyes widening, leans back a little and blinks"),
     (r"angry|furious|glare|cold|intense|threatening", "narrows the eyes, turns the head slightly and speaks sharply"),
-    (r"blush|shy|embarrass|pout", "looks away, then glances back, fidgeting and blinking"),
-    (r"eating", "chews happily, cheeks moving, then smiles"),
+    (r"blush|shy|embarrass|pout", "glances aside, then back, blinking, lips pressed together, hair swaying"),
+    (r"\beating", "chews happily, cheeks moving, then smiles"),
     (r"typing|writing|working|cooking|washing|repairing", "keeps working with both hands, glancing down and up"),
     (r"smirk|sly|smug|sinister|sneer|arrogant|triumphant", "slowly smirks, tilts the head and raises an eyebrow"),
     (r"nervous|sweating|worried|hesitat|desperate|sad|lonely|tired", "lowers the eyes, breathes in, then looks up with worry"),
     (r"smile|smiling|cheerful|grin|excited", "smiles, nods and talks, eyes blinking"),
 ]
 THINGS = [
-    (r"rain|storm", "rain falls steadily and lights flicker"), (r"noodle|ramen|soup|dumpling|bento|steam", "steam rises slowly"),
-    (r"cat\b", "the cat breathes, its ears and tail twitch"), (r"ocean|sea|beach", "waves roll in and clouds drift"),
-    (r"petal|flower|rose|wedding", "petals drift down and leaves sway"), (r"lantern|candle|chandelier", "lights flicker softly and shadows move"),
+    (r"\brain|storm", "rain falls steadily and lights flicker"), (r"noodle|ramen|soup|dumpling|bento|steam", "steam rises slowly"),
+    (r"cat\b", "the cat breathes, its ears and tail twitch"), (r"ocean|\bsea\b|beach", "waves roll in and clouds drift"),
+    (r"petal|flower|\brose|wedding", "petals drift down and leaves sway"), (r"lantern|candle|chandelier", "lights flicker softly and shadows move"),
     (r"elevator doors", "the elevator doors slide shut"), (r"coffee", "coffee drips and spreads over the paper"),
     (r"car\b", "the car drives forward through the spray"), (r"crowd|workers|businessmen|girls|boys", "people talk, turn their heads and move their hands"),
 ]
@@ -55,7 +59,11 @@ def motion(panel, story, close):
     move = next((m for w, m in MOVES if re.search(w, panel.desc)), "talks, blinks and turns the head slightly")
     if people:
         first = who(people[0]).capitalize()
-        if close:
+        if re.search(HIDDEN, panel.desc):
+            act = "keeps the hand still over the face, shoulders shaking a little, blinking, hair swaying"
+        elif close and re.search(r"\beating", panel.desc):
+            act = "chews happily, cheeks moving, blinking"
+        elif close:
             asleep = re.search(r"asleep|sleeping", panel.desc)
             act = "breathes slowly, hair stirring" if asleep else "speaks a few words, mouth moving, blinks and shifts the eyes, hair swaying"
         else:
@@ -171,10 +179,14 @@ def sample(model, still, text, seed):
 
 
 def save_clip(frames, path):
+    """Full HD, with the outlines redrawn crisply."""
+    frames = [sharpen(f) for f in frames]
+    h, w = frames[0].shape[:2]
     tmp = path.with_suffix(".part.mp4")
-    ff = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", "16",
+    ff = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{w}x{h}", "-r", str(FPS),
                            "-i", "-", "-c:v", "libx264", "-crf", "12", "-pix_fmt", "yuv444p", str(tmp)], stdin=subprocess.PIPE)
-    ff.stdin.write(frames.tobytes())
+    for f in frames:
+        ff.stdin.write(f.tobytes())
     ff.stdin.close()
     if ff.wait():
         raise RuntimeError("ffmpeg failed")
@@ -190,8 +202,8 @@ def load_clip(path):
         out.append(cv2.cvtColor(f, cv2.COLOR_BGR2RGB))
 
 
-def animate(story, pictures, folder, work, seed=1, only=None, log=print):
-    """Makes every missing shot. Safe to stop and run again."""
+def animate(story, pictures, folder, work, seed=1, only=None, again=None, log=print):
+    """Makes every missing shot. Safe to stop and run again. again={"010a": 1} gives a deleted shot another try."""
     import torch
     from .taehv import TAEHV
     folder, work = Path(folder), Path(work)
@@ -210,7 +222,7 @@ def animate(story, pictures, folder, work, seed=1, only=None, log=print):
             t = time.time()
             ready = work / f"{name}_{out.stem[4:]}.pt"
             d = torch.load(ready)
-            z = sample(model, d["still"], d["text"], seed * 1000 + int(name[:3]) * 2 + (name[3] == "b"))
+            z = sample(model, d["still"], d["text"], (seed + (again or {}).get(name, 0)) * 1000 + int(name[:3]) * 2 + (name[3] == "b"))
             v = tiny.decode_video(z.transpose(1, 2), parallel=False, show_progress_bar=False)[0]
             save_clip((v.permute(0, 2, 3, 1) * 255).round().byte().numpy(), out)
             ready.unlink()

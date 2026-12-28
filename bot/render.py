@@ -241,12 +241,12 @@ def clip_for(shot, clips, i_path):
 
 def clip_frame(frames, shot, into, faces):
     """The clip at `into` seconds, filling the screen. A clip seen before comes back closer, using its later part."""
-    length, own = max(0.1, shot["end"] - shot["start"]), len(frames) / 16
+    length, own = max(0.1, shot["end"] - shot["start"]), len(frames) / animate.FPS
     again = shot["move"] >= (2 if shot["people"] else 1)
     if length >= own:                                          # long shot: slow the clip down to fill it
         k = into / length * len(frames)
     else:
-        k = (into + (own - length if again else 0)) * 16
+        k = (into + (own - length if again else 0)) * animate.FPS
     img = frames[int(np.clip(k, 0, len(frames) - 1))]
     h, w = img.shape[:2]
     zoom, x, y = 1.0, .5, .5
@@ -285,8 +285,12 @@ class Rain:
         cv2.add(frame, cv2.merge([light] * 3), dst=frame)
 
 
-def grade(img, cfg):
-    """Slightly deeper contrast and colour, and crisp outlines."""
+def grade(img, cfg, soft=False):
+    """Slightly deeper contrast and colour, and crisp outlines. soft: only the colour, for shots that are crisp already."""
+    if soft:
+        hsv = cv2.cvtColor(img, cv2.COLOR_RGB2HSV)
+        hsv[..., 1] = cv2.convertScaleAbs(hsv[..., 1], alpha=1 + (cfg["color_richness"] - 1) / 2)
+        return cv2.cvtColor(hsv, cv2.COLOR_HSV2RGB)
     levels = np.clip((np.arange(256) - 6) * 255 / 243, 0, 255) / 255
     levels = ((levels * 0.88 + (3 * levels ** 2 - 2 * levels ** 3) * 0.12) * 255).astype(np.uint8)
     out = cv2.LUT(img, levels)
@@ -399,7 +403,7 @@ def render(story, art_paths, cfg, cache, models, out, start=0.0, seconds=None, l
         img, near, faces = art(s["panel"], path is None)
         if path is not None:
             if playing.get("path") != path:
-                playing.update(path=path, frames=[grade(f, cfg) for f in animate.load_clip(path)])
+                playing.update(path=path, frames=[grade(f, cfg, soft=True) for f in animate.load_clip(path)])
             return clip_frame(playing["frames"], s, t - s["start"], faces)
         frame = camera(img, near, framing(s, faces), (t - s["start"]) / max(0.1, s["end"] - s["start"]), t,
                        1 if (s["panel"] + s["move"]) % 2 else -1)

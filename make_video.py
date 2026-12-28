@@ -45,7 +45,7 @@ def main():
     ap.add_argument("story", nargs="?")
     ap.add_argument("--idea")
     ap.add_argument("--draft", action="store_true")
-    ap.add_argument("--still", action="store_true", help="skip the animating (it takes about 2 minutes a shot without a graphics card)")
+    ap.add_argument("--still", action="store_true", help="skip the animating (it takes about 4 minutes a shot without a graphics card)")
     ap.add_argument("--start", type=float, default=0, help="second to start from (for previews)")
     ap.add_argument("--seconds", type=float, help="length of a preview")
     ap.add_argument("--work", type=Path, default=ROOT / "work", help="cache folder for voices and drawings")
