@@ -23,6 +23,7 @@ DECODER = Path(__file__).parent.parent / "assets" / "taew2_2.pth"          # sma
 HIDDEN = r"(cover|hand over|hiding).*(face|mouth)|(face|mouth).*cover"       # a hidden mouth must not talk
 MOVES = [                                                      # what people do, by the words in the picture's description
     (r"asleep|sleeping|soul", "breathes slowly in sleep, shoulders gently rising and falling, hair slipping a little"),
+    (r"slipping|falling backwards", "loses balance and tips backwards, arms waving, hair flying"),
     (r"running", "runs forward, arms swinging, hair and clothes flying behind"),
     (r"walking", "walks forward slowly, hair and clothes swaying with each step"),
     (r"laugh|giggl|cheering|overjoyed", "laughs softly, shoulders shaking a little, hair swaying"),
@@ -49,7 +50,7 @@ THINGS = [
 def who(person):
     """'The woman with pink hair' from a character's look."""
     kind = "old woman" if "old woman" in person.look else ("woman" if "girl" in person.look else "man")
-    hair = re.search(r"[\w ]*\b(?:black|white|pink|brown|blonde|red|grey) hair\b", person.look)
+    hair = re.search(r"[\w ]*\b(?:black|white|pink|brown|blonde|red|grey|silver|orange) hair\b", person.look)
     return f"the {kind} with {hair.group(0).strip()}" if hair else f"the {kind}"
 
 

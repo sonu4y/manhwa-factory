@@ -66,6 +66,8 @@ Useful extras:
     N: I was running late for an interview.       the narrator
     yan: You are late.                            another character, in the voice from the @ line (add :0.9 to slow it down)
 
+A character whose look contains "holographic" is a game-like system: its lines show in a glowing blue window, and "Ding." plays a bell.
+
 Clothes named in a picture replace the usual outfit. Leave the part before | empty and add "no humans" for scenery.
 
 ## Change the look (config.json)

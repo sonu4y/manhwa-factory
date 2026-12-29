@@ -14,7 +14,7 @@ import soundfile as sf
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
 from . import animate, depth, music
-from .voice import RATE, line_audio
+from .voice import RATE, is_system, line_audio
 
 W, H = 1920, 1080
 CAP_Y, CAP_H = 896, 148
@@ -106,12 +106,19 @@ def build_timeline(story, cfg, cache, models, log=print):
             p_start, starts = t, []
             for li, line in enumerate(p.lines):
                 a = line_audio(line, story, cfg, cache, models)
-                parts = caption_chunks(line.text)
-                w = np.cumsum([0] + [_weight(x) for x in parts])
-                voiced = _voiced_map(a)
-                at = np.interp(w / w[-1] * voiced[-1], voiced, np.arange(len(voiced)) / 100)
-                starts += [t + x for x in at[:-1]]
-                caps += [(t + a0, t + a1, text) for a0, a1, text in subtitles(parts, at)]
+                if is_system(line, story):
+                    said = re.sub(r"^Ding\.\s*", "", line.text) or "Honey detected."
+                    caps.append((t, t + len(a) / RATE, said, "system"))
+                    starts.append(t)
+                    parts = None
+                else:
+                    parts = caption_chunks(line.text)
+                if parts:
+                    w = np.cumsum([0] + [_weight(x) for x in parts])
+                    voiced = _voiced_map(a)
+                    at = np.interp(w / w[-1] * voiced[-1], voiced, np.arange(len(voiced)) / 100)
+                    starts += [t + x for x in at[:-1]]
+                    caps += [(t + a0, t + a1, text) for a0, a1, text in subtitles(parts, at)]
                 gap = cfg["chapter_gap"] if pi == len(ch.panels) - 1 else cfg["gap"]
                 if li + 1 < len(p.lines) and p.lines[li + 1].speaker != line.speaker:
                     gap = cfg["speaker_gap"]                   # a short breath before somebody else speaks
@@ -330,6 +337,52 @@ def caption(text):
     return _layer(im)
 
 
+HOLO_W = 1000
+
+
+def system_window(text, name="SYSTEM"):
+    """The blue holographic window, as (light to add, how much of the picture shows through, height)."""
+    big, small = ImageFont.truetype(str(FONT), 42), ImageFont.truetype(str(FONT), 26)
+    lines, cur = [], ""
+    for word in text.split():
+        if cur and big.getlength(cur + " " + word) > HOLO_W - 110:
+            lines.append(cur)
+            cur = word
+        else:
+            cur = (cur + " " + word).strip()
+    lines.append(cur)
+    h, pad = 118 + 56 * len(lines), 30
+    im = Image.new("RGBA", (HOLO_W + 2 * pad, h + 2 * pad), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    x0, y0, x1, y1 = pad, pad, pad + HOLO_W, pad + h
+    d.rounded_rectangle([x0, y0, x1, y1], 14, outline=(70, 190, 255, 255), width=12)
+    im = im.filter(ImageFilter.GaussianBlur(11))                                       # the glow around it
+    d = ImageDraw.Draw(im)
+    d.rounded_rectangle([x0, y0, x1, y1], 14, fill=(6, 40, 92, 185), outline=(120, 220, 255, 255), width=3)
+    for y in range(y0 + 6, y1 - 4, 5):
+        d.line([x0 + 4, y, x1 - 4, y], fill=(18, 66, 128, 185))
+    for x, y, sx, sy in ((x0, y0, 1, 1), (x1, y0, -1, 1), (x0, y1, 1, -1), (x1, y1, -1, -1)):
+        d.line([x - 8 * sx, y + 44 * sy, x - 8 * sx, y - 8 * sy, x + 44 * sx, y - 8 * sy], fill=(190, 245, 255, 255), width=5)
+    d.text((x0 + 34, y0 + 38), name, font=small, fill=(130, 225, 255, 255), anchor="lm")
+    d.line([x0 + 34, y0 + 64, x1 - 34, y0 + 64], fill=(90, 200, 255, 220), width=2)
+    for k in range(3):
+        d.rectangle([x1 - 90 + 20 * k, y0 + 32, x1 - 80 + 20 * k, y0 + 42], fill=(130, 225, 255, 255))
+    for i, line in enumerate(lines):
+        d.text((x0 + 34, y0 + 100 + 56 * i), line, font=big, fill=(240, 252, 255, 255), anchor="lm")
+    return im
+
+
+def put_window(frame, im, into, left):
+    """Opens the window like a screen switching on, lets it float a little, and closes it."""
+    grow = min(1, into / 0.16, max(0.0, left) / 0.12)
+    if grow <= 0.05:
+        return
+    if grow < 1:
+        im = im.resize((im.width, max(2, int(im.height * grow))), Image.BILINEAR)
+    y = int(H - 190 - im.height / 2 + 5 * math.sin(into * 2.2))          # below the faces, where captions go otherwise
+    _put(frame, _layer(im), min(y, H - im.height), (W - im.width) // 2)
+
+
 def frame_overlay(cfg):
     """The faint channel name in the middle, and assets/logo.png as a round logo in the corner."""
     layers = []
@@ -431,9 +484,13 @@ def render(story, art_paths, cfg, cache, models, out, start=0.0, seconds=None, l
             while ci + 1 < len(caps) and caps[ci][1] <= t:
                 ci += 1
             if caps[ci][0] <= t < caps[ci][1]:
+                window = len(caps[ci]) > 3
                 if cur != ci:
-                    cur, cap_img = ci, caption(caps[ci][2])
-                _put(img, cap_img, CAP_Y)
+                    cur, cap_img = ci, (system_window if window else caption)(caps[ci][2])
+                if window:
+                    put_window(img, cap_img, t - caps[ci][0], caps[ci][1] - t)
+                else:
+                    _put(img, cap_img, CAP_Y)
             if total - t < 1.2:
                 img = cv2.convertScaleAbs(img, alpha=max(0, (total - t) / 1.2))
             ff.stdin.write(img.tobytes())

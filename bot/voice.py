@@ -29,7 +29,28 @@ def _trim(a, floor=0.008, keep=0.04):
     return a[max(0, loud[0] - k):loud[-1] + k]
 
 
+def is_system(line, story):
+    """A game-like helper that only the lead can see: its lines show in a glowing window (see render.py)."""
+    return line.speaker != "N" and "holographic" in story.characters[line.speaker].look
+
+
+def chime():
+    """The little two-note bell of the system."""
+    t = np.arange(int(0.75 * RATE)) / RATE
+    out = np.zeros(len(t), np.float32)
+    for start, note in ((0.0, 1318.5), (0.11, 1975.5)):
+        u = np.clip(t - start, 0, None)
+        for k, gain in ((1, 1.0), (2.76, 0.3), (5.4, 0.12)):
+            out += (np.sin(2 * np.pi * note * k * u) * np.exp(-u * (5 + 3 * k)) * np.minimum(1, u / 0.003) * gain).astype(np.float32)
+    return out * 0.17
+
+
 def line_audio(line, story, cfg, cache, models):
+    if is_system(line, story) and line.text.startswith("Ding."):
+        rest = line.text[5:].strip()
+        if not rest:
+            return chime()
+        return np.concatenate([chime(), line_audio(type(line)(line.speaker, rest, line.thought), story, cfg, cache, models)])
     voice, speed = cfg["narrator_voice"], cfg["speed"]
     if line.speaker != "N" and story.characters[line.speaker].voice != "-":
         voice, _, own = story.characters[line.speaker].voice.partition(":")       # "bf_isabella:0.85" speaks slower
@@ -47,7 +68,7 @@ def line_audio(line, story, cfg, cache, models):
         sf.write(tmp, a, RATE, format="WAV", subtype="PCM_16")
         tmp.rename(path)
     a = sf.read(path, dtype="float32")[0]
-    return _inner(a) if line.thought else a
+    return _inner(a) if line.thought or is_system(line, story) else a
 
 
 def _inner(a):
