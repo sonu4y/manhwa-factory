@@ -25,17 +25,17 @@ MOVES = [                                                      # what people do,
     (r"asleep|sleeping|soul", "breathes slowly in sleep, shoulders gently rising and falling, hair slipping a little"),
     (r"running", "runs forward, arms swinging, hair and clothes flying behind"),
     (r"walking", "walks forward slowly, hair and clothes swaying with each step"),
-    (r"laugh|giggl|cheering|overjoyed", "laughs with shoulders shaking, mouth opening and closing, head tilting back"),
-    (r"happy tears|crying happily", "smiles while tears roll down the cheeks, wipes one eye, hair moving in the breeze"),
-    (r"cry|tears|teary", "blinks slowly as tears roll down the cheeks, lips trembling, head lowering"),
-    (r"shock|stunned|panick|terrified|jaw dropped|horror|wide eyes|surprised|gasp", "gasps, eyes widening, leans back a little and blinks"),
-    (r"angry|furious|glare|cold|intense|threatening", "narrows the eyes, turns the head slightly and speaks sharply"),
+    (r"laugh|giggl|cheering|overjoyed", "laughs softly, shoulders shaking a little, hair swaying"),
+    (r"happy tears|crying happily", "smiles while tears roll down the cheeks, blinking slowly, hair moving in the breeze"),
+    (r"cry|tears|teary", "blinks slowly as tears roll down the cheeks, head lowering a little"),
+    (r"shock|stunned|panick|terrified|jaw dropped|horror|wide eyes|surprised|gasp", "leans back a little in shock, blinks once, hair swaying"),
+    (r"angry|furious|glare|cold|intense|threatening", "narrows the eyes and turns the head slightly, hair swaying"),
     (r"blush|shy|embarrass|pout", "glances aside, then back, blinking, lips pressed together, hair swaying"),
     (r"\beating", "chews happily, cheeks moving, then smiles"),
     (r"typing|writing|working|cooking|washing|repairing", "keeps working with both hands, glancing down and up"),
-    (r"smirk|sly|smug|sinister|sneer|arrogant|triumphant", "slowly smirks, tilts the head and raises an eyebrow"),
+    (r"smirk|sly|smug|sinister|sneer|arrogant|triumphant", "slowly tilts the head with a faint smirk, hair swaying"),
     (r"nervous|sweating|worried|hesitat|desperate|sad|lonely|tired", "lowers the eyes, breathes in, then looks up with worry"),
-    (r"smile|smiling|cheerful|grin|excited", "smiles, nods and talks, eyes blinking"),
+    (r"smile|smiling|cheerful|grin|excited", "keeps smiling, nods gently and blinks, hair swaying"),
 ]
 THINGS = [
     (r"\brain|storm", "rain falls steadily and lights flicker"), (r"noodle|ramen|soup|dumpling|bento|steam", "steam rises slowly"),
@@ -56,7 +56,7 @@ def who(person):
 def motion(panel, story, close):
     """What should happen in a shot, in plain words for the video model."""
     people = [story.characters[c] for c in panel.cast]
-    move = next((m for w, m in MOVES if re.search(w, panel.desc)), "talks, blinks and turns the head slightly")
+    move = next((m for w, m in MOVES if re.search(w, panel.desc)), "blinks and turns the head slightly, hair swaying")
     if people:
         first = who(people[0]).capitalize()
         if re.search(HIDDEN, panel.desc):
@@ -65,18 +65,23 @@ def motion(panel, story, close):
             act = "chews happily, cheeks moving, blinking"
         elif close:
             asleep = re.search(r"asleep|sleeping", panel.desc)
-            act = "breathes slowly, hair stirring" if asleep else "speaks a few words, mouth moving, blinks and shifts the eyes, hair swaying"
+            act = "breathes slowly, hair stirring" if asleep else "blinks slowly, the eyes shift a little, hair swaying gently"
         else:
             act = move
-        text = f"{first} {act}."
+        speaks = any(l.speaker == panel.cast[0] and not l.thought for l in panel.lines)
+        if speaks and not re.search(HIDDEN, panel.desc):
+            act += ", talking calmly with small mouth movements"
+        elif not re.search(r"laugh|giggl|\beating", panel.desc):
+            act += ", not talking, the mouth stays as it is"
+        text = f"{first} {act}. The face keeps the same expression."
         if len(people) > 1:
-            text += f" {who(people[1]).capitalize()} turns the head and reacts, blinking."
+            text += f" {who(people[1]).capitalize()} blinks and shifts the eyes."
     else:
         text = next((m for w, m in THINGS if re.search(w, panel.desc)),
                     "talks and moves the hands" if re.search(r"\d(boy|girl)", panel.desc) else "light shifts slowly and dust drifts in the air")
         text = text[0].upper() + text[1:] + "."
     place = ", ".join(x for x in panel.desc.split(", ") if "=" not in x and x not in ("no humans", "close-up"))
-    return f"Anime scene, clean TV animation. {text} {place}. Natural small movements, static camera."
+    return f"Anime scene, clean TV animation. {text} {place}. Slow, small, natural movements, static camera."
 
 
 def first_frame(picture, close, faces):

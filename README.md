@@ -43,7 +43,7 @@ The first run downloads the art model, the animation model and the voices (tens 
     python make_video.py stories/ep02_voiced.txt
 
 The video lands in `videos/`, with a list of chapter times next to it. You can stop and start again: finished drawings and
-recordings are kept in `work/`. Drawing takes about 80 seconds a panel on a new processor without a graphics card, and a few seconds with one.
+recordings are kept in `work/`. Each picture is drawn and then painted over once more for thin lines and good faces, about 3 minutes a picture on a new processor without a graphics card, and a few seconds with one.
 
 Each picture then becomes one or two moving shots (`bot/animate.py`), about 480 for a 40 minute video. Without a graphics card that is
 just under 4 minutes a shot on a new 4-core processor with 16 GB of memory. Finished shots are kept too.
@@ -73,7 +73,7 @@ Clothes named in a picture replace the usual outfit. Leave the part before | emp
 - `assets/logo.png` is the round channel logo in the top right corner. `show_logo`: true or false. `logo_ring_color`: its ring.
 - `watermark_text` is the faint name in the middle of the picture (empty turns it off), `watermark_opacity` its strength.
 - `cut_seconds`: how often the shot changes. `narrator_voice` and `speed`: the voice (am_michael, am_puck, am_fenrir).
-- `redraw`: `{"41": 1}` draws panel 41 again differently. Raise the number to try once more.
+- `redraw`: `{"41": 1}` draws panel 41 again differently, `repaint` keeps the picture and only redoes its second pass. Raise the number to try once more.
 
 ## Licences
 

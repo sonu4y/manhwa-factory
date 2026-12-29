@@ -29,8 +29,8 @@ def _load():
     return net.eval().to(memory_format=torch.channels_last)
 
 
-def sharpen(frame, width=1920):
-    """One RGB frame in, the same frame `width` pixels wide out."""
+def sharpen(frame, width=1920, amount=0.55):
+    """One RGB frame in, the same frame `width` pixels wide out. All of the network's version makes the lines too thick."""
     global _net
     import torch
     _net = _net or _load()
@@ -38,4 +38,6 @@ def sharpen(frame, width=1920):
     with torch.inference_mode(), torch.autocast("cpu", dtype=torch.bfloat16):
         y = _net(x)
     y = (y[0].float().clamp(0, 1) * 255).round().byte().permute(1, 2, 0).numpy()
-    return cv2.resize(y, (width, round(width * frame.shape[0] / frame.shape[1])), interpolation=cv2.INTER_AREA)
+    size = width, round(width * frame.shape[0] / frame.shape[1])
+    crisp = cv2.resize(y, size, interpolation=cv2.INTER_AREA)
+    return cv2.addWeighted(crisp, amount, cv2.resize(frame, size, interpolation=cv2.INTER_CUBIC), 1 - amount, 0)
