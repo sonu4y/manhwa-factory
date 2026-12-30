@@ -5,7 +5,7 @@
 @kang | Zhao Kang | am_fenrir | 1boy, adult man, slicked back brown hair, brown eyes, smug | grey suit, red necktie
 @dehai | Han Dehai | am_onyx | 1boy, middle-aged man, short grey hair, grey goatee, wrinkles, stern | black suit, dark green necktie
 @fu | Old Fu | bm_george | 1boy, old man, elderly, white hair, white beard, round glasses | brown suit, bow tie
-@zhou | Auntie Zhou | bf_isabella | 1girl, middle-aged woman, short curly black hair, brown eyes, cheerful | light blue apron, grey shirt
+@zhou | Auntie Zhou | bf_isabella | 1girl, mature female, middle-aged, wrinkles, crow's feet, short curly black hair, brown eyes | light blue apron, grey shirt
 @tao | Xiao Tao | am_puck | 1boy, young man, short orange hair, freckles, brown eyes | black security guard uniform, black cap
 @grandpa | Grandpa | bm_george:0.84 | 1boy, old man, elderly, bald, long white eyebrows, kind eyes | straw hat, beige shirt
 @gu | Madam Gu | af_sarah | 1girl, old woman, elderly, grey hair, hair bun, pearl necklace, sharp eyes | dark purple dress
@@ -35,7 +35,7 @@ kang: You are finished here. Take your bucket and get out of my building.
 N: Now, a normal person would have been angry. I looked at my watch. And then I started to sweat. Because I was not losing a job. I was losing forty billion yuan.
 [ | tall modern glass skyscraper, blue sky, low angle, sunlight, no humans]
 N: You see, that building was not his. By noon tomorrow, all sixty floors of it were supposed to be mine. I only had to stay employed for one more day.
-[shuo | serious, raising one finger, lobby, daylight]
+[shuo | serious, finger to lips, shushing, lobby, daylight]
 N: But I was not allowed to tell anybody. Not one word, not even to save myself. So let me show you how the worst Tuesday of my life got even worse.
 [mei | walking in lobby, elegant, cold smile, red coat, white scarf]
 N: Because at that moment, a woman walked in through the front door. Her name was Qin Meili. We had been engaged for two years, and our wedding was eleven days away.
@@ -51,10 +51,10 @@ N: It made a very small sound, that ring. Plop. I can still hear it.
 [kang | laughing, arms crossed, luxury lobby]
 N: Kang laughed so hard that he had to hold on to a plant. He told me,
 kang: Keep the ring. You can sell it and buy yourself a new mop.
-[shuo | startled, blue glowing light on face, lobby, close-up]
+[shuo | startled, soft blue light, lobby, close-up]
 N: And then I heard one more sound. Ding. It came from inside my own head. And a blue window opened up in the air, right in front of my face.
 sys: Future System activated. Welcome, Han Shuo. I will show you what is coming. And I will pay you.
-[shuo | confused, reaching hand forward, blue glowing light, lobby]
+[shuo | confused, reaching hand forward, soft blue light, lobby]
 N: I put my hand through it. Nobody else in the lobby had even looked up. Only I could see it. I thought that I had breathed in too much floor soap.
 sys: First forecast. In four seconds, the man in the grey suit will fall down.
 [kang | slipping on wet floor, falling backwards, shocked, lobby, comedic]
@@ -65,6 +65,7 @@ N: Behind me, Auntie Zhou, who ran the cleaning team, lifted up her broom like a
 N: I shook my head at her. I rolled up my sleeve, and I took the ring out of the dirty water. Not because of love. It had cost me eight months, and I like good metal.
 [shuo | walking out through glass doors, back view, bright sunlight]
 N: Then I walked out through the big glass doors. Twenty three hours and forty minutes left. And no idea at all how to get back in. And then, ding.
+[shuo | standing on city street, glass skyscraper, puzzled, soft blue light, daylight]
 sys: Main mission. You will be paid each time that Wen Lan calls you Honey. If you tell anybody about me, I will disappear.
 N: I stopped in the middle of the steps. Because I had just one question. Who on earth is Wen Lan?
 
@@ -85,7 +86,7 @@ N: Hotels, ships, hospitals, half of the harbor. My grandfather had built it all
 [fu | reading paper document, serious, round glasses, wooden table, candlelight]
 N: But there was a condition. There is always a condition. Old Fu read it out to me, twice.
 fu: You must work for one full year in the lowest job in the company. You may tell nobody who you are.
-[fu | raising one finger, serious, candlelight, close-up]
+[fu | serious, candlelight, upper body, looking at viewer]
 fu: If you tell a single person, or if you are not employed there on the final day, at noon, then everything goes to your uncle, Han Dehai.
 [dehai | cold stare, sitting in dark office, cigar smoke, city lights at night]
 N: My uncle Dehai was the chairman of the board. He had visited my grandfather once in twenty years, to ask whether he was dead yet.
@@ -106,7 +107,7 @@ N: The lady there looked at her screen, and then she looked at me, very sadly. K
 [tao | saluting, cheerful, security desk, lobby]
 N: Next I tried Xiao Tao, the night guard, my best friend in the building. I asked if he needed a second guard. Tao said,
 tao: Brother, I would give you my own job! But they do not even let me choose the chair.
-[shuo, zhou | sitting on stairs, eating buns, back stairwell, warm light]
+[shuo, zhou | sitting on stairs, talking, back stairwell, warm light]
 N: So I ended up on the back stairs with Auntie Zhou. She put a warm bun in my hand, and she asked me,
 zhou: Why do you want to come back so badly? Is it for that girl?
 [shuo | shaking head, sad smile, holding bun, stairwell]
@@ -171,10 +172,10 @@ N: I said, "I think that I was standing in the way of his shoes." And I saw it. 
 [lan | holding out open hand, reading papers, teacup on desk, desk lamp, night]
 N: Then I made her a cup of tea, because it was going to be a long night. She held out her hand to me. She did not even look up from her papers. And she said,
 lan: Honey?
-[shuo | shocked, open mouth, blue glowing light on face, night office]
+[shuo | shocked, open mouth, soft blue light, night office]
 sys: Ding. Ten million yuan received.
 N: I stood there with my mouth open. She looked up, and she pointed at the jar on the shelf behind me. She wanted it for her tea.
-[shuo | holding honey jar, looking up at air, whispering, blue glowing light, night office]
+[shuo | confused, looking up, hand on own chin, soft blue light, night office]
 N: I asked the system, inside my head, does that count?
 sys: It counted once. The rule has now been corrected.
 N: Ten million yuan. It is still the most expensive spoon of honey in history.
@@ -196,14 +197,14 @@ N: Of course you do. When we got there, Kang was rolling it around in his finger
 kang: Oh, Miss Wen, what a pity. The seal must be repaired today. Perhaps tomorrow.
 [shuo | sweating, looking at wall clock, office, tense]
 N: Tomorrow. It was eleven thirty five. In twenty five minutes, my uncle would own everything my grandfather ever built.
-[dehai | sitting in luxury office, looking at pocket watch, sinister smile]
+[dehai | sinister smile, sitting at desk, hands folded, dark luxury office]
 N: Three floors above us, Uncle Dehai was sitting with his own pocket watch open on the table. He knew all about the will. Who do you think had told Kang to fire me?
 [lan | cold angry stare, office, close-up]
 N: Wen Lan did not shout. She just leaned down over his desk, and said,
 lan: Mr. Zhao, I read your expenses last night. Shall I read them out loud?
 [kang | terrified, sweating, office]
 N: I have never seen a man's face change color that fast. It went red, and then white, and then a sort of green.
-[shuo | raising left hand, puzzled, blue glowing light on face, office]
+[shuo | puzzled, looking up, soft blue light, office]
 sys: Forecast. In three seconds, a heavy object will fly at your head. Please raise your left hand.
 N: I have learned not to argue with it. I raised my left hand. Miss Wen looked at me as if I wanted to ask a question.
 [shuo | catching a red wooden stamp in the air, dynamic pose, office]
@@ -228,7 +229,7 @@ fu: Your grandfather also left a letter. He told me to give it to you only if yo
 [grandpa | writing letter, wooden desk, candlelight, night, serious]
 N: It was one page, in his terrible handwriting. It said this.
 grandpa: Little Shuo. Somebody is stealing from our house. I grew too old to catch him. But you have learned how to be invisible.
-[grandpa | gentle smile, candlelight, close-up]
+[grandpa | gentle smile, straw hat, candlelight, upper body]
 grandpa: Do not let them see you yet. And trust the person who is kind when nobody is watching.
 [shuo | holding letter, thoughtful, tears in eyes, stairwell window light]
 N: I read it three times. Then I folded it up, and I asked Old Fu to keep one more secret for me.
@@ -250,7 +251,7 @@ lan: You are good at noodles.
 N: That was the kindest thing anybody has ever said about my coffee.
 [lan | writing on paper, serious, many folders, office]
 N: Then she gave me a list. Forty one jobs, before six o'clock. The last one said, find out why the fifty eighth floor smells like fish. That one, I could answer. He had a fish tank the size of a bus.
-[dehai | crushing paper in fist, angry, dark luxury office]
+[dehai | angry, glaring, frown, sitting at desk, upper body, dark luxury office]
 N: And three floors above, my uncle had just learned that I was still employed. He did not throw anything. He only closed his pocket watch, and said to Kang,
 dehai: Then we shall make him quit. Or we shall make him disappear.
 [shuo | riding bicycle, black suit, city street, sunset, happy]
@@ -261,7 +262,7 @@ N: I knew nothing about that. I was riding home on my old bicycle, with a black 
 N: Kang began the very next morning. He gave me the wrong rooms, and the wrong times. He sent me out to the harbor in the rain, to the very last dock, to count fish. He told everybody that Miss Wen had hired a mop.
 [shuo | soaking wet, holding clipboard, harbor, rain, unimpressed]
 N: I counted the fish. There were nine hundred and twelve. I wrote it down, and I also wrote down that nobody at the harbor had seen our newest ships. Not one of them. Strange.
-[mei | elegant evening gown, holding wine glass, luxury hotel, smug]
+[mei | red turtleneck dress, long sleeves, holding wine glass, luxury hotel, smug]
 N: Then one Friday, an invitation came. Kang and Meili were celebrating their engagement, at the Golden Crane Hotel. That was fast. The seat next to the kitchen door was for me.
 [shuo | wearing black suit, standing in luxury hotel hall, chandelier, calm]
 N: I went, because Auntie Zhou told me that a man should always look at a fire once, to be sure that it is out.
@@ -273,6 +274,7 @@ N: And you know what? I waited for it to hurt, and it did not. It was like press
 [kang | raising wine glass, arrogant, luxury banquet, chandelier]
 N: Kang stood up. He ordered the oldest wine, and the biggest lobsters, for sixty people. Then he pointed his glass at me, and said,
 kang: Tonight, let us see who is the poorest man in the room. The loser pays the bill!
+[shuo | calm smile, reading menu, sitting at dinner table, black suit, soft blue light]
 sys: Forecast. In six minutes, he will be the loser. You may order dessert.
 N: So I ordered dessert. Two of them.
 [ | 1boy, hotel manager, black suit, white gloves, nervous, holding phone, luxury hotel]
@@ -281,7 +283,7 @@ N: Now, the Golden Crane Hotel belongs to the Tianheng Group. Which means it bel
 N: He came to our table, and he bowed. Kang lifted up his chin. But the manager was not bowing to him. He bowed to the chair beside the kitchen door.
 [mei | confused, eyes wide, evening gown, luxury hotel]
 N: You could hear a fork drop. In fact, somebody did drop a fork.
-[shuo | whispering, finger on lips, winking, black suit]
+[shuo | one eye closed, winking, sly smile, black suit, luxury hotel]
 N: I gave him a very tiny shake of the head. He was a clever man. He coughed, stood up straight, and turned around to face Kang.
 [kang | horrified, holding long paper receipt, jaw dropped, luxury hotel]
 N: He told Kang that the owner had just ended all staff discounts. So the bill was four hundred and eighty thousand yuan. And would he like to pay in cash?
@@ -331,11 +333,11 @@ gu: Good. I never trust a president who eats alone. And this is your husband?
 [lan | frozen, holding chopsticks, blushing slightly, lantern light]
 N: I have seen Wen Lan fight nineteen directors at once. I had never seen her without an answer before.
 sys: Forecast. If she says no, the dinner is over.
-[shuo | whispering, nervous, leaning close, lantern light, blue glow]
+[shuo | nervous, looking aside, sweating, lantern light]
 N: I could not tell her how I knew. I only gave her a very small nod. She closed her eyes for one second, like a person who is about to jump into cold water.
 [lan | forced smile, blushing, lantern light, close-up]
 lan: Yes. This is my husband. Honey, please pour the tea.
-[shuo | pouring tea, shocked, tea overflowing, blue glowing light, comedic]
+[shuo | pouring tea, shocked, tea overflowing, soft blue light, comedic]
 sys: Ding. Ten million yuan received.
 N: I poured the tea. I poured it into the cup, and onto the table, and a little bit onto Madam Gu.
 [gu | amused, wiping sleeve, lantern light]
@@ -343,7 +345,7 @@ gu: He is nervous. That is good. My husband was nervous for fifty years. How did
 [lan | telling story, slowly softening smile, lantern light]
 N: And Wen Lan did not make anything up. She put down her chopsticks, and she told her about the noodles. About the cat, and the stairs, and the terrible coffee. She said,
 lan: He never asks if I am tired. He just puts something hot on my desk. Nobody ever did that for me before. Is that not right, Honey?
-[shuo | touched, soft eyes, lantern light, blue glowing light, close-up]
+[shuo | touched, soft eyes, lantern light, soft blue light, close-up]
 sys: Ding. Ten million yuan received.
 N: I did not hear it. Well, I did. But I was looking at her, and I had forgotten that this was supposed to be a play.
 [gu | smiling warmly, stamping paper with red seal, lantern light]
@@ -352,10 +354,10 @@ gu: I do not lend money to companies. I lend it to people who look at each other
 [lan, shuo | walking side by side, night street, lanterns, awkward, blushing]
 N: We walked back to the car, and neither of us said anything for a long time. Then she put her cold face on again, and she said,
 lan: That was business. You will forget all of it by tomorrow morning. Is that clear, Honey?
-[lan | covering mouth, horrified, bright red face, night street, lanterns]
+[lan | covering mouth, embarrassed, blushing, night street, lanterns]
 N: She stopped walking. She had said it all by herself. Nobody was watching us. There was no old lady.
 sys: Ding.
-[shuo | looking up at night sky, big smile, lanterns, blue glowing light]
+[shuo | looking up at night sky, big smile, lanterns, soft blue light]
 N: I told her that it was perfectly clear. And that night, I walked home the long way.
 
 ## Chapter 10: The Cleaners Know Everything | calm
@@ -413,7 +415,7 @@ N: We ran. Out through the back, over a pile of ropes, and along the water in th
 [lan, shuo | arms linked, pretending couple, rain, night street, fish market]
 N: They were right behind us at the fish market. There was nowhere left to run. And then she grabbed my arm, she put her head on my shoulder, and she said, as loudly as she could,
 lan: Honey! I told you to bring the umbrella!
-[shuo | blushing, wide eyes, wet hair, blue glowing light, rain, night]
+[shuo | blushing, wide eyes, wet hair, soft blue light, rain, night]
 sys: Ding. Fifty million yuan received. Warning. Your heart is beating too fast.
 N: The two men walked straight past us. They were looking for thieves. They were not looking for a married couple having a fight in the rain.
 [lan | laughing in the rain, wet hair, street lamp, night, beautiful]
@@ -463,7 +465,7 @@ N: I looked up at sixty floors of glass, with my family name on none of them. An
 ## Chapter 13: She Hates Liars | sad
 [ | small old apartment building, evening, rain, warm window light, no humans]
 N: She lived in a tiny flat above a shoe shop. I had thought that a president would have a view. She had a view of a wall, and a very good view of somebody's laundry.
-[lan | sitting on floor, hugging knees, small apartment, rain window, white sweater]
+[lan | sitting by window, sad, hugging cushion, small apartment, rain, white sweater, turtleneck]
 N: She opened the door in an old white sweater, with red eyes. I held up a bag with an onion and two eggs. She let me in.
 [shuo | cooking in small kitchen, back view, steam, warm light]
 N: I did not tell her that it would be all right. People had been telling her things all day. I just cooked.
@@ -487,7 +489,9 @@ N: I thought, no. Please. Not now.
 [lan | phone ringing, answering phone, surprised, small apartment]
 N: And it rang. It was the hospital. Her father had seen the news on television, and he had collapsed.
 [shuo, lan | running through hospital corridor, night, worried]
-N: So we ran again. I sat beside her the whole night, on a plastic chair. She fell asleep on my shoulder at four o'clock. And in her sleep, very softly, she said it.
+N: So we ran again. Down four flights of stairs, and along the longest corridor in the world.
+[lan | sleeping, closed eyes, head tilted, blanket, sitting on hospital bench, night, soft light]
+N: I sat beside her the whole night, on a plastic chair. She fell asleep on my shoulder at four o'clock. And in her sleep, very softly, she said it.
 lan: Honey.
 sys: Ding. One hundred million yuan received. She means it.
 N: I did not move until seven. I could not feel my arm for two days.
@@ -515,7 +519,7 @@ mei: I was testing you! I wanted to see if you would fight for me. We can still 
 N: I will be honest. A year ago, it would have worked. I looked at her, and I tried to remember what I had been so afraid of losing.
 [shuo | holding small silver ring in palm, calm, underground parking]
 N: I took the ring out of my pocket. I still had it. She held out her hand, and she almost cried.
-[shuo | walking away, waving hand, back view, underground parking]
+[shuo | looking back over shoulder, confident smirk, black suit, underground parking]
 N: And I said, "Kang was right, you know. I am going to sell this, and buy a new mop. A really good one."
 [mei | furious, clenched teeth, underground parking, dark]
 N: Behind me I heard one of her shoes hit a car. And then the other one. She shouted,
@@ -529,8 +533,10 @@ N: My uncle stopped feeding the fish. He had been looking for my weak spot for a
 dehai: Thank you, Miss Qin. Now that is worth paying for.
 
 ## Chapter 15: The Worst Way to Hear It | sad
+[shuo | buying onions at market stall, happy, evening light, holding paper bag]
+N: That Friday, I decided that it would be tonight. I would make her noodles, and I would tell her all of it. So I was four streets away, buying onions.
 [dehai | standing at apartment door, polite smile, holding hat, evening]
-N: On the Friday, I decided that it would be tonight. I would make her noodles, and I would tell her all of it. So I was four streets away, buying onions, when my uncle knocked on her door. He had brought flowers. He is the kind of man who brings flowers to everything. He brought flowers to the empty harbor, when they opened it.
+N: And that was when my uncle knocked on her door. He had brought flowers. He is the kind of man who brings flowers to everything. He brought flowers to the empty harbor, when they opened it.
 [lan | suspicious, holding door, white sweater, small apartment]
 N: She would not let him in. So he told her through the gap. And the terrible thing is that he did not need to lie. He just used the truth, like a knife.
 [dehai | sinister, holding document, evening, close-up]
@@ -589,10 +595,10 @@ N: I put my arm in, up to the shoulder. The gardener was wrong. The fish got hol
 [dehai | walking in corridor, holding hat, suspicious, night]
 sys: Forecast. Han Dehai will return in thirty seconds. He forgot his hat.
 N: And I heard the elevator. I could hear his shoes, coming slowly down the hall. I had a phone in one hand, and a fish on the other.
-[zhou | standing in doorway, blocking, holding mop, polite smile, night]
+[zhou | standing in doorway, polite smile, upper body, night]
 N: Auntie Zhou stepped into the doorway with her mop. She said,
 zhou: Careful, sir. The floor is wet. You could break your neck.
-[dehai | annoyed, looking at shoes, corridor, night]
+[dehai | annoyed, looking down, upper body, corridor, night]
 N: He looked at the floor. He looked at his beautiful shoes. In thirty years he had never once asked her name, and he did not ask it now. He told her to bring him the hat. So she brought him the hat, and he went home.
 [shuo | sitting on floor, wet sleeve, holding small phone, relieved, blue light]
 N: We dried the phone in a bag of rice, down in the kitchen. At four in the morning, the little screen lit up. Every call to Harbor Nine. And photographs of the black notebook, page after page. He had burned the book, but a thief never trusts his partner. He had kept a copy to use against Kang.
@@ -628,7 +634,7 @@ N: I said, "No. I have eleven cleaners."
 N: And in they came. Auntie Zhou was first, with a big black bag. She put the glued pages down on the table, one by one. Three hundred and six of them. She had numbered them.
 [zhou | pointing finger, fierce, conference hall]
 zhou: You people never look at us. So you never saw us looking at you.
-[ | 1boy, old gardener, green overalls, holding small phone, aquarium castle, proud]
+[ | 1boy, solo, old gardener, green overalls, straw hat, holding smartphone, proud, conference hall]
 N: Then the gardener put a little phone on the table, and a few grains of rice fell out of it. My uncle put his hand on his pocket, as if he could still save it. Every call to Harbor Nine was on it. And so were the photographs of the notebook.
 [kang | terrified, kneeling, sweating, begging, conference hall]
 N: Kang looked at the phone. He looked at my uncle. And then he did what men like Kang always do. He pointed. He cried,
@@ -642,9 +648,9 @@ N: I said, "I know. Grandfather said that it was the best job in the whole compa
 ## Chapter 18: I Need a Reference | sad
 [shuo | sitting in huge office chair, lonely, large window, city view]
 N: So I won. I had a chair the size of a car, and a view of the whole sea. I paid everybody. I gave Auntie Zhou her own floor. Then I sat there on the first evening, and it was very quiet. Grandfather was wrong. Money is not noisy. It echoes.
-[kang | mopping floor, miserable, blue work jacket, lobby]
+[kang | mopping floor, miserable, blue uniform, janitor, holding mop, lobby]
 N: Kang told the police everything, and he had to pay back every single coin. The only place that would hire him was our cleaning team. He started at the bottom. Auntie Zhou checks his corners.
-[mei | standing outside glass building, rain, regret, red coat]
+[mei | standing outside glass building, rain, regret, red coat, white scarf, turtleneck]
 N: Meili stood outside in the lobby for three days. On the fourth day I went down, and I gave her back her earring. The cleaners had found it. I wished her well, and I meant it.
 [shuo | looking at empty desk, sad, green tea tin on desk, evening]
 N: But the desk by the window was empty. Wen Lan's name was clean now. It was in every newspaper. I had written to her eleven times. She had not answered.
@@ -695,14 +701,14 @@ N: I said, "No! I sold that one. I bought a mop."
 lan: Good. Then yes.
 [ | outdoor wedding in green tea hills, flower arch, white chairs, sunlight, no humans]
 N: We were married in the tea garden, in the spring. There were no lobsters. There were noodles for four hundred people. I cooked for two days, and I regret nothing.
-[lan | white wedding dress, long veil, tea garden, sunlight, beautiful, smiling]
+[lan | white wedding dress, long sleeves, high collar, long veil, tea garden, sunlight, beautiful, smiling]
 N: When she came up between the rows of tea, all in white, even the chickens went quiet. Auntie Zhou cried into her apron, and said that it was the onions.
-[shuo, lan | shuo=black suit, lan=white wedding dress, holding hands, flower petals, sunlight]
+[shuo, lan | shuo=black suit, lan=long sleeve white wedding dress, lan=high collar, holding hands, flower petals, sunlight]
 N: I promised her that I would always tell her the truth. She promised me that she would make her own coffee. The whole village cheered.
-[lan | white wedding dress, long veil, blushing, tender smile, close-up, sunlight]
+[lan | white wedding dress, long sleeves, high collar, veil, blushing, tender smile, upper body, sunlight]
 N: And then she leaned over, and she said it into my ear. There were no guards this time. There was no tea. She was wide awake.
 lan: Come on, Honey. The noodles are getting cold.
-[shuo | black suit, tears of joy, blue glowing light, flower petals, sunlight, close-up]
+[shuo | black suit, happy tears, smile, flower petals, sunlight, upper body]
 sys: Ding. One billion yuan received. Main mission complete.
 N: And do you know what? I did not even look at the number. I was busy.
 [fu | holding golden envelope, tears, smiling, wedding, sunlight]
@@ -710,12 +716,16 @@ N: And then Old Fu stood up with one last envelope. He told us,
 fu: He gave me this one twelve years ago. He said, open it at the boy's wedding, but only if the bride likes noodles.
 [grandpa | laughing, straw hat, tea garden, sunset, warm light]
 grandpa: Today I met a hungry girl in a bus station. She has a good heart, and she is as stubborn as a goat. Little Shuo, if you are lucky, you will meet her one day. If you are smart, you will cook.
-[lan | crying happily, holding letter, wedding dress, sunlight, close-up]
+[lan | crying happily, holding letter, white wedding dress, long sleeves, high collar, sunlight, upper body]
 N: Nobody said anything for a while. Lan held the letter against her heart. And I looked up at the hills, and I thought, you planned this. You terrible old man. You planned the whole thing.
-[shuo | black suit, looking up at sky, shocked, blue glowing light, sunset, tea hills]
+[shuo | black suit, white shirt, short hair, surprised, parted lips, sunset sky, upper body]
 sys: One last message. My first user was Han Boren. He asked me to wait for you.
 N: Han Boren. My grandfather. So that was how one tea farmer had built half of a city. And that was why he always told me that money is noisy. All those years, I had thought that it was a proverb. Ding.
-[shuo, lan | shuo=black suit, lan=white wedding dress, sitting together, watching sunset, tea hills]
+[shuo, lan | shuo=black suit, lan=long sleeve white wedding dress, lan=high collar, lan=bridal veil, happy, smile, sunset, green hills]
 lan: Honey? Why are you smiling at the sky?
 sys: Ding.
-N: I told her that it was a beautiful evening, and it was. Nobody knows about the blue window. Not Tao, not Auntie Zhou, not even my wife. Only me. And now you. So, that is my story. They fired me on a Tuesday, with a mop in my hands. They thought that they were throwing out the trash. And if anybody ever drops your ring into a bucket, my friend, just look at your watch. It is only day three hundred and sixty four.
+N: I told her that it was a beautiful evening, and it was.
+[shuo | black suit, looking at viewer, gentle smile, finger on lips, sunset, tea hills]
+N: Nobody knows about the blue window. Not Tao, not Auntie Zhou, not even my wife. Only me. And now you.
+[shuo | dark blue work jacket, holding mop, confident smile, sunset, skyscraper background]
+N: So, that is my story. They fired me on a Tuesday, with a mop in my hands. They thought that they were throwing out the trash. And if anybody ever drops your ring into a bucket, my friend, just look at your watch. It is only day three hundred and sixty four.
