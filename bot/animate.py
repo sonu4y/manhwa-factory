@@ -1,7 +1,8 @@
 """Turns the drawings into short moving shots with a free video model (Wan 2.2 5B Turbo, Apache 2.0).
 
-Every picture gives two shots: "a" starts from the whole picture, "b" from a close-up of it. Works on a plain
-processor (2 to 3 minutes a shot) and is safe to stop: finished shots are kept and skipped next time.
+Every picture gives two shots: "a" starts from the whole picture, "b" from a close-up of it. Uses a graphics card
+when there is one, else the plain processor (about 4 minutes a shot). The random noise is always made on the processor,
+so both start from the same noise. Safe to stop: finished shots are kept and skipped next time.
 """
 import re
 import subprocess
@@ -109,6 +110,20 @@ def jobs_for(story, pictures, folder):
     return out
 
 
+def device():
+    import torch
+    return "cuda" if torch.cuda.is_available() else "cpu"
+
+
+def _free():
+    """Gives a finished model's memory back to the graphics card."""
+    import gc
+    import torch
+    gc.collect()
+    if torch.cuda.is_available():
+        torch.cuda.empty_cache()
+
+
 def _parts():
     from huggingface_hub import snapshot_download
     return snapshot_download(PARTS, allow_patterns=["text_encoder/*", "tokenizer/*", "vae/*", "transformer/config.json"])
@@ -123,23 +138,26 @@ def prepare(story, jobs, work, log=print):
     from diffusers import AutoencoderKLWan
     from transformers import AutoTokenizer, UMT5EncoderModel
     from . import render
-    src = _parts()
+    src, dev = _parts(), device()
     with torch.inference_mode():
         words, coder = AutoTokenizer.from_pretrained(src + "/tokenizer"), UMT5EncoderModel.from_pretrained(
-            src + "/text_encoder", torch_dtype=torch.bfloat16)
+            src + "/text_encoder", torch_dtype=torch.bfloat16).to(dev)
         texts = {}
         for name, p, _, close, _ in todo:
             ids = words(motion(p, story, close), return_tensors="pt", max_length=200, truncation=True)
-            texts[name] = coder(ids.input_ids, ids.attention_mask).last_hidden_state.half().clone()
+            texts[name] = coder(ids.input_ids.to(dev), ids.attention_mask.to(dev)).last_hidden_state.half().cpu().clone()
         del coder
+        _free()
         log(f"  {len(texts)} texts ready")
-        vae = AutoencoderKLWan.from_pretrained(src + "/vae", torch_dtype=torch.bfloat16)
+        vae = AutoencoderKLWan.from_pretrained(src + "/vae", torch_dtype=torch.bfloat16).to(dev)
         mean, std = (torch.tensor(v).view(1, -1, 1, 1, 1) for v in (vae.config.latents_mean, vae.config.latents_std))
         for name, p, picture, close, out in todo:
             faces = render.find_faces(np.asarray(Image.open(picture).convert("RGB")), len(p.cast)) if close else []
             x = torch.tensor(np.asarray(first_frame(picture, close, faces))).permute(2, 0, 1)[None, :, None].float() / 127.5 - 1
-            still = (vae.encode(x.bfloat16()).latent_dist.mode().float() - mean) / std
+            still = (vae.encode(x.to(dev, torch.bfloat16)).latent_dist.mode().float().cpu() - mean) / std
             torch.save({"text": texts[name], "still": still}, work / f"{name}_{out.stem[4:]}.pt")
+        del vae
+        _free()
     log("  first frames ready")
 
 
@@ -161,13 +179,13 @@ def _model(work):
         save_file({k: v.contiguous() for k, v in m.state_dict().items()}, place / "diffusion_pytorch_model.safetensors")
         (place / "config.json").write_text(Path(config).read_text())
         del m
-    return WanTransformer3DModel.from_pretrained(place, torch_dtype=torch.bfloat16).eval()
+    return WanTransformer3DModel.from_pretrained(place, torch_dtype=torch.bfloat16).to(device()).eval()
 
 
 def sample(model, still, text, seed):
     """Four steps. After each one the clean guess gets fresh noise, which is how this model was trained."""
     import torch
-    gen = torch.Generator().manual_seed(seed)
+    gen, dev = torch.Generator().manual_seed(seed), model.device
     n, h, w = (FRAMES - 1) // 4 + 1, H // 16, W // 16
     x = torch.randn(1, 48, n, h, w, generator=gen)
     moving = torch.ones(1, 1, n, h, w)
@@ -178,7 +196,8 @@ def sample(model, still, text, seed):
     for now, after in zip(sigmas, sigmas[1:]):
         y = (1 - moving) * still + moving * x
         t = (moving[0, 0, :, ::2, ::2] * now * 1000).flatten()[None]
-        flow = model(hidden_states=y.bfloat16(), timestep=t, encoder_hidden_states=pad.bfloat16(), return_dict=False)[0].float()
+        flow = model(hidden_states=y.to(dev, torch.bfloat16), timestep=t.to(dev), encoder_hidden_states=pad.to(dev, torch.bfloat16),
+                     return_dict=False)[0].float().cpu()
         clean = y - now * flow
         x = (1 - after) * clean + (after * torch.randn(x.shape, generator=gen) if after else 0)
     return (1 - moving) * still + moving * x
@@ -222,14 +241,14 @@ def animate(story, pictures, folder, work, seed=1, only=None, again=None, log=pr
         return
     prepare(story, todo, work, log)
     model = _model(work)
-    tiny = TAEHV(str(DECODER)).float().eval()
+    tiny = TAEHV(str(DECODER)).float().to(device()).eval()
     with torch.inference_mode():
         for n, (name, _, _, _, out) in enumerate(todo, 1):
             t = time.time()
             ready = work / f"{name}_{out.stem[4:]}.pt"
             d = torch.load(ready)
             z = sample(model, d["still"], d["text"], (seed + (again or {}).get(name, 0)) * 1000 + int(name[:3]) * 2 + (name[3] == "b"))
-            v = tiny.decode_video(z.transpose(1, 2), parallel=False, show_progress_bar=False)[0]
+            v = tiny.decode_video(z.transpose(1, 2).to(device()), parallel=False, show_progress_bar=False)[0].cpu()
             save_clip((v.permute(0, 2, 3, 1) * 255).round().byte().numpy(), out)
             ready.unlink()
             log(f"  shot {name} animated in {time.time() - t:.0f}s ({n}/{len(todo)})")

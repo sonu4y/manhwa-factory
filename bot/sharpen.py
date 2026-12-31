@@ -26,7 +26,7 @@ def _load():
 
     net = Net()
     net.load_state_dict(torch.load(WEIGHTS, map_location="cpu")["params"])
-    return net.eval().to(memory_format=torch.channels_last)
+    return net.eval().to("cuda" if torch.cuda.is_available() else "cpu", memory_format=torch.channels_last)
 
 
 def sharpen(frame, width=1920, amount=0.55):
@@ -34,10 +34,11 @@ def sharpen(frame, width=1920, amount=0.55):
     global _net
     import torch
     _net = _net or _load()
-    x = torch.from_numpy(np.ascontiguousarray(frame)).permute(2, 0, 1)[None].float().div(255).to(memory_format=torch.channels_last)
-    with torch.inference_mode(), torch.autocast("cpu", dtype=torch.bfloat16):
+    dev = next(_net.parameters()).device
+    x = torch.from_numpy(np.ascontiguousarray(frame)).permute(2, 0, 1)[None].to(dev).float().div(255).to(memory_format=torch.channels_last)
+    with torch.inference_mode(), torch.autocast(dev.type, dtype=torch.bfloat16):
         y = _net(x)
-    y = (y[0].float().clamp(0, 1) * 255).round().byte().permute(1, 2, 0).numpy()
+    y = (y[0].float().clamp(0, 1) * 255).round().byte().permute(1, 2, 0).cpu().numpy()
     size = width, round(width * frame.shape[0] / frame.shape[1])
     crisp = cv2.resize(y, size, interpolation=cv2.INTER_AREA)
     return cv2.addWeighted(crisp, amount, cv2.resize(frame, size, interpolation=cv2.INTER_CUBIC), 1 - amount, 0)
