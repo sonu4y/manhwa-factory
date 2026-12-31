@@ -77,7 +77,7 @@ def delete(pod):
     print(f"THE MACHINE {pod} IS STILL THERE. Delete it on the RunPod website, it uses credit.")
 
 
-def run(base, token, a, pictures, need, only):
+def run(base, token, a, pictures, need, only, ready):
     head, end, told, out = {"X-Worker-Token": token}, time.time() + a.max_minutes * 60, 0, a.out
     while True:                                                # the machine needs a few minutes to install everything
         try:
@@ -90,6 +90,8 @@ def run(base, token, a, pictures, need, only):
     print("machine is ready, sending pictures")
     with ThreadPoolExecutor(6) as pool:
         list(pool.map(lambda p: call(f"{base}/in/{p.name}", "PUT", p.read_bytes(), head), need))
+    for p in ready:
+        call(f"{base}/in/{p.name}", "PUT", p.read_bytes(), head)
     call(base + "/in/story.txt", "PUT", a.story.read_bytes(), head)
     again = json.loads(a.again.read_text()) if a.again else None
     job = {"pictures": [p.name for p in pictures], "only": only, "again": again, "seed": a.seed}
@@ -122,6 +124,7 @@ def main():
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--only", help="shots to make, such as 000a,000b")
     ap.add_argument("--again", type=Path, help="json file with retry numbers")
+    ap.add_argument("--ready", type=Path, help="folder with prepared first frames, named the way bot/animate.py names them")
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--gpu", default="NVIDIA GeForce RTX 4090")
     ap.add_argument("--max-minutes", type=float, default=45, help="the machine is deleted after this, finished or not")
@@ -137,6 +140,8 @@ def main():
     if not jobs:
         return print("nothing to animate")
     need = {j[2] for j in jobs}
+    ready = [f for f in (a.ready / f"{j[0]}_{j[4].stem[4:]}.pt" for j in jobs) if f.exists()] if a.ready else []
+    print(f"{len(ready)} shots have a prepared first frame")
     before = api("/billing/balance")
     print(f"{len(jobs)} shots, balance before: {before}")
     token, pod, began = secrets.token_urlsafe(32), None, time.time()
@@ -144,7 +149,7 @@ def main():
         pod = rent(a.gpu, a.max_minutes, token)["id"]
         print("rented", pod, flush=True)
         base = f"https://{pod}-8000.proxy.runpod.net"
-        run(base, token, a, pictures, need, [j[0] for j in jobs])
+        run(base, token, a, pictures, need, [j[0] for j in jobs], ready)
     finally:
         if pod:
             delete(pod)

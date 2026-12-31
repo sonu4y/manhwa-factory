@@ -1,7 +1,7 @@
 """Runs on the rented machine: takes pictures in, animates them, hands the shots back, then deletes the machine.
 
 Started by cloud/runpod.py. Every request needs the one-time password in the WORKER_TOKEN variable.
-  PUT /in/<name>    one picture, story.txt, or job.json (which starts the work)
+  PUT /in/<name>    one picture, story.txt, a prepared first frame (.pt), or job.json (which starts the work)
   GET /status       what is ready, how long each shot took, and any error
   GET /out/<name>   one finished shot
 The machine deletes itself after MAX_MINUTES, or after IDLE_MINUTES without a request, so a lost connection can't eat the credit.
@@ -27,7 +27,7 @@ TOKEN = os.environ["WORKER_TOKEN"]
 MAX_MINUTES = float(os.environ.get("MAX_MINUTES", 60))
 IDLE_MINUTES = float(os.environ.get("IDLE_MINUTES", 15))
 START = time.time()
-NAME = re.compile(r"[\w-]+\.(jpg|json|txt|mp4)")                   # no folders, so nothing outside the box can be reached
+NAME = re.compile(r"[\w-]+\.(jpg|json|txt|mp4|pt)")                   # no folders, so nothing outside the box can be reached
 state = {"stage": "waiting", "log": [], "error": None}
 seen = [time.time()]
 started = threading.Lock()
@@ -116,7 +116,7 @@ class Handler(BaseHTTPRequestHandler):
         body = self.rfile.read(size)
         if len(body) != size:
             return self._send(400, b"")
-        (BOX / "in" / name).write_bytes(body)
+        (BOX / ("animate" if name.endswith(".pt") else "in") / name).write_bytes(body)   # animate.py looks for prepared files there
         if name == "job.json" and started.acquire(blocking=False):   # one job for each machine
             state["stage"] = "loading"
             threading.Thread(target=work, daemon=True).start()
@@ -127,7 +127,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    for d in ("in", "out"):
+    for d in ("in", "out", "animate"):
         (BOX / d).mkdir(parents=True, exist_ok=True)
     threading.Thread(target=watch, daemon=True).start()
     ThreadingHTTPServer(("0.0.0.0", int(os.environ.get("PORT", 8000))), Handler).serve_forever()
