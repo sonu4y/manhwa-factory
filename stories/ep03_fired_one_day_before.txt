@@ -104,7 +104,7 @@ N: And now it was Tuesday, one o'clock in the afternoon. I was unemployed, and I
 N: I tried the honest way first. I went in through the side door, up to the hiring office, and I asked for any job at all. I would have watered the plastic plants.
 [ | 1girl, adult woman, office worker, short black hair, glasses, sitting at desk, nervous, office]
 N: The lady there looked at her screen, and then she looked at me, very sadly. Kang had put my name on a list. It was a list with one name on it.
-[tao | saluting, cheerful, security desk, lobby]
+[tao | saluting, cheerful, security desk, lobby, plain black cap, no text]
 N: Next I tried Xiao Tao, the night guard, my best friend in the building. I asked if he needed a second guard. Tao said,
 tao: Brother, I would give you my own job! But they do not even let me choose the chair.
 [shuo, zhou | sitting on stairs, talking, back stairwell, warm light]
@@ -269,7 +269,7 @@ N: I went, because Auntie Zhou told me that a man should always look at a fire o
 [mei | laughing behind hand, evening gown, chandelier light]
 N: Meili saw my borrowed suit. She said, so that the whole table could hear,
 mei: Oh, you came! Did you eat today? You can take the leftovers home.
-[shuo | polite smile, sitting at dinner table, black suit]
+[shuo | polite smile, sitting at dinner table, black suit, fair skin, bright light]
 N: And you know what? I waited for it to hurt, and it did not. It was like pressing on an old bruise and finding only skin.
 [kang | raising wine glass, arrogant, luxury banquet, chandelier]
 N: Kang stood up. He ordered the oldest wine, and the biggest lobsters, for sixty people. Then he pointed his glass at me, and said,
@@ -725,7 +725,7 @@ N: Han Boren. My grandfather. So that was how one tea farmer had built half of a
 lan: Honey? Why are you smiling at the sky?
 sys: Ding.
 N: I told her that it was a beautiful evening, and it was.
-[shuo | black suit, looking at viewer, gentle smile, finger on lips, sunset, tea hills]
+[shuo | black suit, upper body, looking at viewer, gentle smile, finger on lips, sunset, tea hills]
 N: Nobody knows about the blue window. Not Tao, not Auntie Zhou, not even my wife. Only me. And now you.
 [shuo | dark blue work jacket, holding mop, confident smile, sunset, skyscraper background]
 N: So, that is my story. They fired me on a Tuesday, with a mop in my hands. They thought that they were throwing out the trash. And if anybody ever drops your ring into a bucket, my friend, just look at your watch. It is only day three hundred and sixty four.
